@@ -6,7 +6,7 @@
 
 **Architecture:** Astro renders everything to HTML and CSS at build time — no server, no database, no client-side framework, no shipped JavaScript. Content lives as Markdown validated by Zod schemas that fail the build on SEO-invalid frontmatter. Pure functions in `src/lib/` hold all logic and carry the unit tests; `.astro` components only render props. Cloudflare Pages serves the built output.
 
-**Tech Stack:** Astro 5.x, TypeScript (strict), Zod (via `astro:content`), Vitest, `@astrojs/sitemap`, `@astrojs/rss`, plain CSS with custom properties, Lighthouse CI, linkinator, GitHub Actions, Cloudflare Pages.
+**Tech Stack:** Astro 7.x, TypeScript (strict), Zod 4 (direct dependency), Vitest, `@astrojs/sitemap`, `@astrojs/rss`, plain CSS with custom properties, Lighthouse CI, linkinator, GitHub Actions, Cloudflare Pages.
 
 **Source spec:** `docs/superpowers/specs/2026-08-01-personal-portfolio-website-design.md`
 
@@ -70,7 +70,7 @@ Everything else follows the spec's structure exactly.
 | `lighthouserc.json` | Lighthouse CI budgets |
 | `.github/workflows/ci.yml` | check → test → build → verify → links → Lighthouse |
 
-Logic lives in `src/lib/*` as pure functions with no Astro imports beyond `astro:content`'s `z`, which is what makes them unit-testable. Components receive data as props and never query collections, so a component can be understood without reading its caller.
+Logic lives in `src/lib/*` as pure functions and no Astro imports at all — they import `z` from the `zod` package directly, which is what makes them unit-testable. Components receive data as props and never query collections, so a component can be understood without reading its caller.
 
 ---
 
@@ -105,9 +105,17 @@ The repository already exists with `docs/` and `.gitignore` committed. Scaffold 
 ```bash
 npm create astro@latest . -- --template minimal --no-install --no-git --typescript strict --skip-houston
 npm install
-npm install @astrojs/sitemap @astrojs/rss
-npm install -D vitest @lhci/cli linkinator @fontsource-variable/inter
+npm install @astrojs/sitemap @astrojs/rss zod
+npm install -D vitest @lhci/cli linkinator @fontsource-variable/inter @astrojs/check typescript
 ```
+
+`zod` is installed directly and pinned to the same major Astro depends on
+(`^4`), so npm resolves both to one copy. Astro deprecated re-exporting `z`
+from `astro:content`, and that re-export is a value-only binding — using it
+for a type (`z.ZodTypeAny`) fails type checking outright.
+
+`@astrojs/check` and `typescript` are what make `npm run check` executable;
+without them the script exists but cannot run, and Task 14's CI depends on it.
 
 If the scaffolder refuses because the directory is non-empty, answer its prompt to continue — it preserves existing files.
 
@@ -141,7 +149,7 @@ runs Astro before Step 9, so the ordering is fine.
 
 - [ ] **Step 3: Configure Vitest through Astro**
 
-Create `vitest.config.ts`. `getViteConfig` is required — without it, `import { z } from 'astro:content'` cannot resolve in tests:
+Create `vitest.config.ts`. `getViteConfig` makes Astro's virtual `astro:*` modules resolvable in tests, which later tasks rely on:
 
 ```ts
 import { getViteConfig } from 'astro/config';
@@ -438,7 +446,7 @@ Create `tests/content-schemas.test.ts`. These tests encode the SEO bounds; they 
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { z } from 'astro:content';
+import { z } from 'zod';
 import { blogSchema, experienceSchema, projectSchema } from '../src/lib/content-schemas';
 
 const image = () => z.string();
@@ -593,7 +601,7 @@ Expected: FAIL — cannot resolve `../src/lib/content-schemas`.
 Create `src/lib/content-schemas.ts`:
 
 ```ts
-import { z } from 'astro:content';
+import { z } from 'zod';
 
 type ImageFn = () => z.ZodTypeAny;
 
@@ -2960,5 +2968,5 @@ git commit -m "docs: add README with deployment prerequisites and authoring guid
 - `personSchema()` / `blogPostingSchema()` / `breadcrumbSchema()` — defined Task 6, used Tasks 9, 10, 11, 12
 - `BaseLayout` props `{ title, description, pathname, jsonLd?, ogType? }` — defined Task 9, used identically in Tasks 10, 11, 12, 13
 - `blogSchema(image)` / `projectSchema()` / `experienceSchema()` — defined Task 3, consumed Task 4
-- Entry `id` (not `slug`) used consistently for URL segments in Tasks 10, 11, 12 — matching Astro 5's content-layer property name
+- Entry `id` (not `slug`) used consistently for URL segments in Tasks 10, 11, 12 — matching Astro's content-layer property name
 - Font path `/fonts/inter-latin-wght-normal.woff2` identical in Task 7 (`@font-face`) and Task 9 (preload)
