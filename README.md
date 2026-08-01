@@ -57,23 +57,35 @@ search-result snippet and the `Person` structured-data description, and it
 must be 50–160 characters — the same floor the build enforces on every other
 description, and the tests fail below it.
 
-## Projects section (currently hidden)
+## Hidden sections
 
-`/projects` is switched off while the portfolio pieces are still being
-written — an empty index page reads worse than none, and a thin page in the
-sitemap works against you. The routes do not build, so nothing is
-crawlable, and no page links to them.
+`/projects` and `/blog` are both switched off while their content is still
+being written. An empty index page reads worse than none, and a thin page in
+the sitemap works against the site. The routes do not build at all, so
+nothing is crawlable and no page links to them.
 
-To turn it back on:
+Turn **projects** on:
 
-1. Set `features.projects: true` in `src/data/site.ts`
-2. Rename `src/pages/_projects/` back to `src/pages/projects/` — Astro
-   ignores any directory in `src/pages` whose name starts with `_`
-3. Add your project URLs back to `lighthouserc.json`'s `url` list
+1. `features.projects: true` in `src/data/site.ts`
+2. Rename `src/pages/_projects/` back to `src/pages/projects/`
+3. Add your project URLs to `lighthouserc.json`'s `url` list
 
-The nav, the homepage section, and the 404 page's recovery links all read
-that one flag, so they come back on their own. Your project content in
-`src/content/projects/` was never touched.
+Turn the **blog** on:
+
+1. `features.blog: true` in `src/data/site.ts`
+2. Rename `src/pages/_blog/` back to `src/pages/blog/`
+3. Rename `src/pages/_rss.xml.ts` back to `src/pages/rss.xml.ts`
+4. Add your post URLs to `lighthouserc.json`'s `url` list
+
+Astro ignores anything in `src/pages` whose name starts with `_`. The nav,
+the homepage sections, the 404 recovery links, and the RSS `<link>` in every
+page head all read those two flags, so they come back on their own. Content
+in `src/content/projects/` and `src/content/blog/` was never touched.
+
+**Note on the example blog post:** `handling-retries-in-go.md` is a
+frontmatter template, not your writing. Delete it before turning the blog
+back on, or the site publishes an article attributed to you that you did not
+write.
 
 **If you delete the example blog post, update `lighthouserc.json`.** Its
 `url` list names `/blog/handling-retries-in-go/` explicitly, and Lighthouse

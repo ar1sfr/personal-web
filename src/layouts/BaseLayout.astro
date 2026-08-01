@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Seo from '../components/Seo.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { site } from '../data/site';
 
 interface Props {
   title: string;
@@ -28,7 +29,9 @@ const { title, description, pathname, jsonLd, ogType } = Astro.props;
       type="font/woff2"
       crossorigin
     />
-    <link rel="alternate" type="application/rss+xml" title="Blog" href="/rss.xml" />
+    {site.features.blog && (
+      <link rel="alternate" type="application/rss+xml" title="Blog" href="/rss.xml" />
+    )}
     <Seo title={title} description={description} pathname={pathname} jsonLd={jsonLd} ogType={ogType} />
   </head>
   <body>

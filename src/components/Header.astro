@@ -4,7 +4,7 @@ import { site } from '../data/site';
 const links = [
   { href: '/experience', label: 'Experience' },
   { href: '/projects', label: 'Projects', enabled: site.features.projects },
-  { href: '/blog', label: 'Blog' },
+  { href: '/blog', label: 'Blog', enabled: site.features.blog },
   { href: '/contact', label: 'Contact' },
 ].filter((link) => link.enabled !== false);
 ---

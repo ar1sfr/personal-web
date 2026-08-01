@@ -27,18 +27,28 @@ export const site = {
   basedIn: 'Indonesia',
   workingIn: 'Dubai',
 
-  // Section toggles. `projects` is off while the portfolio pieces are still
-  // being written — an empty Projects page is worse than none, and a thin
-  // page in the sitemap is an SEO liability.
+  // Section toggles. Both are off while the content is still being written.
+  // An empty section reads worse than no section, and a thin page in the
+  // sitemap works against the site rather than for it.
   //
-  // To turn projects back on:
+  // To turn PROJECTS back on:
   //   1. set `projects: true` below
   //   2. rename `src/pages/_projects/` back to `src/pages/projects/`
-  //   3. add these back to lighthouserc.json's `url` list:
+  //   3. add to lighthouserc.json's `url` list:
   //      "/projects/", "/projects/<your-first-project-slug>/"
-  // Nothing else needs touching — the nav and homepage read this flag.
+  //
+  // To turn the BLOG back on:
+  //   1. set `blog: true` below
+  //   2. rename `src/pages/_blog/` back to `src/pages/blog/`
+  //   3. rename `src/pages/_rss.xml.ts` back to `src/pages/rss.xml.ts`
+  //   4. add to lighthouserc.json's `url` list:
+  //      "/blog/", "/blog/<your-first-post-slug>/"
+  //
+  // Nothing else needs touching. The nav, the homepage, the 404 recovery
+  // links, and the RSS <link> in every page head all read these flags.
   features: {
     projects: false,
+    blog: false,
   },
 
   // TODO(owner): replace with your real contact address
