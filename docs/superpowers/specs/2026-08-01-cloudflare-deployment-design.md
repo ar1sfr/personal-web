@@ -25,6 +25,7 @@ Verified by the checklist in §7, not by eyeballing the homepage:
 5. `/sitemap-index.xml` and `/robots.txt` are reachable.
 6. A push to `main` that fails any CI step does not deploy.
 7. Mail delivery for the domain is unchanged.
+8. The `workers.dev` URL no longer serves the site once the domain is live.
 
 ### Non-goals
 
@@ -65,6 +66,7 @@ pipeline and a records cutover.
 | Apex vs `www` | Apex canonical, `www` 301s to it | Two hostnames serving identical HTML split ranking signals. Consistent with the portfolio spec. |
 | `www` mechanism | Proxied `AAAA` → `100::` plus a Redirect Rule | A record must exist for Cloudflare to terminate the request and fire the rule. `100::` is Cloudflare's documented discard address; no origin is involved. |
 | API token scope | `Edit Cloudflare Workers`, account-scoped | Least privilege. The custom domain is attached once by hand, so the token never needs DNS or zone write access. |
+| `workers.dev` URL | Enabled for the first deploy, disabled after cutover | The throwaway URL lets the Worker be smoke-tested before any DNS change, so a config mistake never lands on the live domain. Left enabled afterwards it is a second indexable origin serving identical HTML — the same duplicate-content split the `www` redirect exists to prevent. |
 | Rollback | Built-in Worker versions | Every deploy is versioned. Recovery is `wrangler rollback` or one dashboard click, with nothing to set up in advance. |
 
 ## 4. Deploy pipeline
@@ -91,8 +93,13 @@ No `main` field, so no Worker code runs at request time.
   Lighthouse step.
 - A new `deploy` job declares `needs: verify`, is conditional on
   `github.ref == 'refs/heads/main'` and `github.event_name == 'push'`,
-  downloads the artifact, and runs `cloudflare/wrangler-action@v3` with
-  `command: deploy`.
+  downloads the artifact, and runs `npx wrangler deploy`.
+
+The deploy step calls `wrangler` directly rather than through
+`cloudflare/wrangler-action`. The action resolves its own Wrangler version,
+which would drift from the one pinned in `devDependencies`; calling the pinned
+binary means CI and local `wrangler rollback` are always the same version, and
+keeps the deploy path free of an extra dependency.
 
 Pull requests run `verify` and stop there. `needs: verify` means any failing
 step — types, tests, build, HTML verification, links, or a Lighthouse
