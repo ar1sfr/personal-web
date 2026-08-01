@@ -8,9 +8,15 @@ interface Props {
   startDate: Date;
   endDate?: Date;
   tech: readonly string[];
+  /** One-line version for the homepage. Omit to render the full body. */
+  summary?: string;
 }
 
-const { company, role, location, startDate, endDate, tech } = Astro.props;
+const { company, role, location, startDate, endDate, tech, summary } = Astro.props;
+
+// The homepage passes a summary and no children; /experience passes the
+// rendered Markdown body and no summary.
+const hasBody = Astro.slots.has('default');
 
 // Rail dates are month + year only. Day precision is noise in a work
 // history, and the shorter string keeps the rail column narrow.
@@ -38,7 +44,8 @@ const railFormat = (date: Date) =>
 
   <div class="content">
     <h3>{role} · {company}</h3>
-    <div class="body"><slot /></div>
+    {summary && <p class="summary">{summary}</p>}
+    {hasBody && <div class="body"><slot /></div>}
     {tech.length > 0 && <p class="tech mono">{tech.join(' · ')}</p>}
   </div>
 </article>
@@ -76,7 +83,8 @@ const railFormat = (date: Date) =>
 
   .location { margin-top: var(--space-1); }
 
-  h3 { margin-bottom: var(--space-3); }
+  h3 { margin-bottom: var(--space-2); }
+  .summary { margin-bottom: 0; }
   .body :global(ul) { padding-left: var(--space-6); margin: 0; }
   .body :global(li) { margin-bottom: var(--space-2); }
   .tech {

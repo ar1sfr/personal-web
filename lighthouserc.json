@@ -4,6 +4,7 @@
       "staticDistDir": "./dist",
       "url": [
         "/",
+        "/experience/",
         "/blog/",
         "/blog/handling-retries-in-go/",
         "/projects/",

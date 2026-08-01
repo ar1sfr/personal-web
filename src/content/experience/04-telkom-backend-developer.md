@@ -1,6 +1,7 @@
 ---
 company: Telkom Indonesia
 role: Back End Developer
+summary: Built Node.js and Go services handling millions of requests a month, with Jenkins CI/CD, k3s deployments, and 99.9% uptime.
 startDate: 2019-01-01
 endDate: 2026-01-01
 location: Bandung, Indonesia · On-site

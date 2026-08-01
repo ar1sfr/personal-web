@@ -18,6 +18,8 @@ export function personSchema(): Record<string, unknown> {
     description: site.metaDescription,
     url: canonicalUrl('/'),
     email: `mailto:${site.email}`,
+    homeLocation: { '@type': 'Place', name: site.basedIn },
+    workLocation: { '@type': 'Place', name: site.workingIn },
     sameAs: [site.social.github, site.social.linkedin],
     knowsAbout: [...site.knowsAbout],
   };

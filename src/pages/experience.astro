@@ -1,0 +1,46 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ExperienceItem from '../components/ExperienceItem.astro';
+import { site } from '../data/site';
+
+const experience = (await getCollection('experience')).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+const rendered = await Promise.all(
+  experience.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+);
+---
+
+<BaseLayout
+  title={`Experience — ${site.name}`}
+  description="Full work history: roles, dates, and what I actually built and led at each one, in detail."
+  pathname="/experience"
+>
+  <h1>Experience</h1>
+
+  {rendered.length === 0 ? (
+    <p>No roles listed yet.</p>
+  ) : (
+    rendered.map(({ entry, Content }) => (
+      <ExperienceItem
+        company={entry.data.company}
+        role={entry.data.role}
+        location={entry.data.location}
+        startDate={entry.data.startDate}
+        endDate={entry.data.endDate}
+        tech={entry.data.tech}
+      >
+        <Content />
+      </ExperienceItem>
+    ))
+  )}
+
+  <p class="back"><a href="/">← Back to the homepage</a></p>
+</BaseLayout>
+
+<style>
+  h1 { margin-bottom: var(--space-12); }
+  .back { margin-top: var(--space-8); }
+</style>

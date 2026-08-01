@@ -19,7 +19,13 @@ export const site = {
   // tests/site.test.ts and scripts/verify-html.mjs. This is where the
   // technology keywords belong, not in the headline.
   metaDescription:
-    'Software engineer in Indonesia building reliable backend services in Go, Node.js, and Java, and the frontends that sit on top.',
+    'Indonesian software engineer currently working in Dubai, building reliable backend services in Go, Node.js, and Java.',
+
+  // Home base and current work location. Kept as separate fields because
+  // they differ, and location is one of the first filters a recruiter
+  // applies — a stale one costs opportunities in both directions.
+  basedIn: 'Indonesia',
+  workingIn: 'Dubai',
 
   // TODO(owner): replace with your real contact address
   email: 'fathur.fathur7@gmail.com',

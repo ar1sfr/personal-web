@@ -1,6 +1,7 @@
 ---
 company: Infini Soft Technology
 role: Software Engineer
+summary: Building backend services in Java 21, with PostgreSQL databases designed from scratch and Docker images for deployment.
 startDate: 2026-02-01
 location: Dubai, UAE · On-site
 tech: ['Java 21', 'PostgreSQL', 'Docker']

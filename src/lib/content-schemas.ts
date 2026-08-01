@@ -46,6 +46,11 @@ export function experienceSchema() {
   return z.object({
     company: z.string(),
     role: z.string(),
+    // One line for the homepage, where the full bullet list would bury the
+    // page. The body carries the detail and renders on /experience.
+    // Required rather than optional so a new role cannot silently render
+    // as a bare heading on the homepage.
+    summary: z.string().min(40).max(160),
     startDate: z.coerce.date(),
     endDate: z.coerce.date().optional(),
     location: z.string(),

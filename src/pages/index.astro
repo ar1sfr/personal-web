@@ -13,10 +13,6 @@ const experience = (await getCollection('experience')).sort(
   (a, b) => a.data.order - b.data.order,
 );
 
-const rendered = await Promise.all(
-  experience.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
-);
-
 const featured = (await getCollection('projects'))
   .filter((project) => project.data.featured)
   .sort((a, b) => a.data.order - b.data.order);
@@ -31,7 +27,8 @@ const featured = (await getCollection('projects'))
   <section class="intro prose">
     <h1>{site.tagline}</h1>
     <p>
-      I'm {site.name}, a {site.jobTitle.toLowerCase()} based in Indonesia.
+      I'm {site.name}, a {site.jobTitle.toLowerCase()} from {site.basedIn},
+      currently working on-site in {site.workingIn}.
       {/* TODO(owner): replace this paragraph with two or three sentences in
           your own voice — what you build, what you care about, what you're
           looking for. */}
@@ -41,10 +38,10 @@ const featured = (await getCollection('projects'))
   {/* Evidence before labels. Experience and projects show judgment; a skills
       list shows vocabulary. The list used to occupy the most valuable space
       on the page while saying the least. */}
-  {rendered.length > 0 && (
+  {experience.length > 0 && (
     <section aria-labelledby="experience">
       <h2 id="experience">Experience</h2>
-      {rendered.map(({ entry, Content }) => (
+      {experience.map((entry) => (
         <ExperienceItem
           company={entry.data.company}
           role={entry.data.role}
@@ -52,10 +49,10 @@ const featured = (await getCollection('projects'))
           startDate={entry.data.startDate}
           endDate={entry.data.endDate}
           tech={entry.data.tech}
-        >
-          <Content />
-        </ExperienceItem>
+          summary={entry.data.summary}
+        />
       ))}
+      <p><a href="/experience">Full work history</a></p>
     </section>
   )}
 

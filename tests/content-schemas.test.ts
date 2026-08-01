@@ -122,10 +122,32 @@ describe('experienceSchema', () => {
   const validRole = {
     company: 'Example Company',
     role: 'Backend Engineer',
+    summary: 'Built and maintained backend services handling production traffic.',
     startDate: '2024-01-01',
     location: 'Jakarta, Indonesia',
     order: 1,
   };
+
+  it('requires a summary', () => {
+    const { summary, ...withoutSummary } = validRole;
+    expect(experience.safeParse(withoutSummary).success).toBe(false);
+  });
+
+  it('rejects a summary of 39 characters', () => {
+    expect(experience.safeParse({ ...validRole, summary: 'x'.repeat(39) }).success).toBe(false);
+  });
+
+  it('accepts a summary of exactly 40 characters', () => {
+    expect(experience.safeParse({ ...validRole, summary: 'x'.repeat(40) }).success).toBe(true);
+  });
+
+  it('accepts a summary of exactly 160 characters', () => {
+    expect(experience.safeParse({ ...validRole, summary: 'x'.repeat(160) }).success).toBe(true);
+  });
+
+  it('rejects a summary of 161 characters', () => {
+    expect(experience.safeParse({ ...validRole, summary: 'x'.repeat(161) }).success).toBe(false);
+  });
 
   it('accepts a role with no endDate as current', () => {
     const result = experience.safeParse(validRole);

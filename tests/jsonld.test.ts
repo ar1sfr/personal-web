@@ -23,6 +23,14 @@ describe('personSchema', () => {
     expect(person.sameAs).toEqual([site.social.github, site.social.linkedin]);
   });
 
+  it('distinguishes home base from current work location', () => {
+    // These differ, and conflating them is how a portfolio ends up telling
+    // recruiters the wrong country.
+    expect(person.homeLocation).toEqual({ '@type': 'Place', name: site.basedIn });
+    expect(person.workLocation).toEqual({ '@type': 'Place', name: site.workingIn });
+    expect(site.basedIn).not.toBe(site.workingIn);
+  });
+
   it('includes knowsAbout entries', () => {
     expect(Array.isArray(person.knowsAbout)).toBe(true);
     expect((person.knowsAbout as string[]).length).toBeGreaterThan(0);

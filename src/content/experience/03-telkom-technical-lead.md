@@ -1,6 +1,7 @@
 ---
 company: Telkom Indonesia
 role: Technical Lead
+summary: Led six engineers from grooming to production, introduced a formal RFC process, and built the team local development tooling.
 startDate: 2024-05-01
 endDate: 2026-01-01
 location: Bandung, Indonesia · On-site
