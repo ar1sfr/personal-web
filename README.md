@@ -1,7 +1,7 @@
 # arisfathur.my.id
 
 Personal portfolio and blog for Aris Fathur Rahman. Static site built with
-Astro, deployed on Cloudflare Pages.
+Astro, designed for deployment on Cloudflare Pages.
 
 - **Design spec:** `docs/superpowers/specs/2026-08-01-personal-portfolio-website-design.md`
 - **Implementation plan:** `docs/superpowers/plans/2026-08-01-personal-portfolio-website.md`
