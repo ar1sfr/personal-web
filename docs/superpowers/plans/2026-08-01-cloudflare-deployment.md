@@ -456,13 +456,17 @@ An agent cannot do this. Order matters: step 2 fails while step 1's record exist
 - Consumes: the Worker named `personal-website` from Task 5.
 - Produces: `arisfathur.my.id` serving the site; `www` redirecting to it.
 
-- [ ] **Step 1: Delete the two placeholder `A` records**
+- [ ] **Step 1: Delete the two placeholder web records**
 
 <https://dash.cloudflare.com> → `arisfathur.my.id` → **DNS** → **Records**.
 
-Delete the `A` record for `arisfathur.my.id` (shown as `@` or the bare domain) and the `A` record for `www`. Both point at a cPanel host currently serving nothing but cPanel's default placeholder page.
+Delete the record for `arisfathur.my.id` (shown as `@` or the bare domain) and the record for `www`. Both resolve to a cPanel host serving nothing but cPanel's default placeholder page.
 
-**Do not delete the `MX` record or anything else mail-related.** Before deleting, confirm you are looking at type `A` and not `MX`.
+**Read the Type column; do not assume `A`.** Confirmed on 2026-08-01: `www` is a proxied `CNAME`. Public `dig` output shows `A` records for both names because Cloudflare flattens proxied CNAMEs at the edge — the flattened view is not what the dashboard holds, and the apex may be a CNAME as well.
+
+This matters beyond bookkeeping: a CNAME cannot coexist with any other record type for the same name, so leaving the `www` CNAME in place makes step 3 fail with *"A CNAME record with that host already exists."*
+
+**Do not delete the `MX` record or anything else mail-related.** Before each delete, confirm the Type column does not read `MX`.
 
 - [ ] **Step 2: Attach the custom domain**
 
@@ -488,6 +492,8 @@ Certificate issuance takes a minute or two. A brief 5xx or certificate warning i
 `100::` is the IPv6 discard address from RFC 6666. Because the record is proxied, Cloudflare answers the request at the edge and nothing is ever sent to that address. The record exists only so there is something for the redirect rule in step 4 to attach to.
 
 Proxied is not optional here. Grey-clouded, the request would be sent to a black hole and time out.
+
+If Save stays greyed out, the IPv6 address field is empty — it is required. If Save is rejected with *"A CNAME record with that host already exists"*, the `www` CNAME from step 1 is still present; delete it and retry.
 
 - [ ] **Step 4: Add the redirect rule**
 
