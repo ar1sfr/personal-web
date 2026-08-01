@@ -10,14 +10,18 @@
 }
 
 :root {
-  /* Color — light theme only */
-  --color-bg: #fcfcfc;
+  /* Color — light theme only.
+     The canvas carries a faint teal tint so white surfaces lift off it;
+     every pairing below is verified at WCAG AA (lowest is 4.83:1). */
+  --color-bg: #f7faf9;
   --color-surface: #ffffff;
   --color-text: #18181b;
   --color-text-muted: #52525b;
-  --color-border: #e4e4e7;
-  --color-accent: #2563eb;
-  --color-accent-hover: #1d4ed8;
+  --color-border: #dde7e4;
+  --color-accent: #0f766e;
+  --color-accent-hover: #115e59;
+  --color-accent-subtle: #e8f3f1;
+  --color-accent-subtle-text: #115e59;
 
   /* Type */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;

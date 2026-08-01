@@ -4,13 +4,13 @@ export const site = {
   url: 'https://arisfathur.my.id',
 
   // TODO(owner): your job title, e.g. 'Backend Engineer'
-  jobTitle: 'Backend Engineer',
+  jobTitle: 'Software Engineer',
 
   // TODO(owner): one line, 50-90 chars. Becomes the homepage <h1> and the
   // default meta description — the highest-leverage SEO text on the site.
   // The 50-character floor is enforced by tests/site.test.ts and by
   // scripts/verify-html.mjs; below it Google writes its own description.
-  tagline: 'Backend engineer building reliable services in Go.',
+  tagline: 'Software engineer building reliable backend services in Go, Node.js, and Java.',
 
   // TODO(owner): replace with your real contact address
   email: 'fathur.fathur7@gmail.com',
@@ -23,5 +23,13 @@ export const site = {
 
   // TODO(owner): technologies you want associated with your name in search.
   // Feeds the Person structured data's knowsAbout field.
-  knowsAbout: ['Go', 'TypeScript', 'PostgreSQL', 'Docker', 'REST APIs'],
+  knowsAbout: [
+    'Go',
+    'Java',
+    'TypeScript',
+    'Node.js',
+    'PostgreSQL',
+    'Docker',
+    'REST APIs',
+  ],
 } as const;
