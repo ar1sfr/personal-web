@@ -2279,12 +2279,12 @@ Create `src/pages/blog/[...slug].astro`. Draft filtering happens in `getStaticPa
 
 ```astro
 ---
-import type { GetStaticPaths } from 'astro';
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import { getCollection, render } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
 import { getPublishedPosts } from '../../lib/posts';
 
-export const getStaticPaths: GetStaticPaths = async () => {
+export const getStaticPaths = (async () => {
   const posts = getPublishedPosts(await getCollection('blog'), {
     includeDrafts: import.meta.env.DEV,
   });
@@ -2293,9 +2293,11 @@ export const getStaticPaths: GetStaticPaths = async () => {
     params: { slug: post.id },
     props: { post },
   }));
-};
+}) satisfies GetStaticPaths;
 
-const { post } = Astro.props;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { post } = Astro.props as Props;
 const { Content } = await render(post);
 ---
 
@@ -2509,19 +2511,21 @@ Create `src/pages/projects/[...slug].astro`:
 
 ```astro
 ---
-import type { GetStaticPaths } from 'astro';
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import { getCollection, render } from 'astro:content';
 import ProjectLayout from '../../layouts/ProjectLayout.astro';
 
-export const getStaticPaths: GetStaticPaths = async () => {
+export const getStaticPaths = (async () => {
   const projects = await getCollection('projects');
   return projects.map((project) => ({
     params: { slug: project.id },
     props: { project },
   }));
-};
+}) satisfies GetStaticPaths;
 
-const { project } = Astro.props;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { project } = Astro.props as Props;
 const { Content } = await render(project);
 ---
 
