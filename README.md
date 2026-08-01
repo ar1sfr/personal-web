@@ -75,13 +75,13 @@ The nav, the homepage section, and the 404 page's recovery links all read
 that one flag, so they come back on their own. Your project content in
 `src/content/projects/` was never touched.
 
-**If you delete the example post or the example project, update
-`lighthouserc.json`.** Its `url` list names them explicitly
-(`/blog/handling-retries-in-go/` and
-`/projects/rate-limited-payment-gateway/`), and Lighthouse fails on a URL
-that no longer builds. Replace them with your own paths — the list is
-deliberately explicit rather than auto-discovered. `npm run verify:html`
-needs no such edit; it checks whatever pages the build produced.
+**If you delete the example blog post, update `lighthouserc.json`.** Its
+`url` list names `/blog/handling-retries-in-go/` explicitly, and Lighthouse
+fails on a URL that no longer builds. Replace it with one of your own posts
+— the list is deliberately explicit rather than auto-discovered, because
+auto-discovery once silently measured only the 404 page. `npm run
+verify:html` needs no such edit; it checks whatever pages the build
+produced.
 
 ## Deployment setup (one-time)
 
