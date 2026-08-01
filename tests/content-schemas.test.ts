@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'astro:content';
+import { z } from 'zod';
 import { blogSchema, experienceSchema, projectSchema } from '../src/lib/content-schemas';
 
 const image = () => z.string();
