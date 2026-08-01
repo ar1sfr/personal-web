@@ -43,17 +43,18 @@ grep -rn "TODO(owner)" src/
 
 - `src/data/site.ts` — job title, tagline, email, social URLs, `knowsAbout`
 - `src/data/skills.ts` — your skills
-- `src/content/experience/` — one file per role, `order: 1` is most recent,
-  omit `endDate` for your current role
 - `src/content/projects/` — one file per project
 - `src/content/blog/` — delete both example posts once you have your own
 - `src/pages/index.astro` — the intro paragraph
 - `src/pages/contact.astro` — contact framing
 
-The tagline in `site.ts` is the single highest-leverage piece of text on the
-site: it becomes the homepage `<h1>`, the default meta description, and the
-`Person` structured-data description. Between 50 and 90 characters — the
-50-character floor is the same one the build enforces on every other
+`src/content/experience/` already holds your real roles — add a file per new
+role, `order: 1` being most recent, and omit `endDate` for a current one.
+
+`site.ts` carries two separate text fields, deliberately. `tagline` is the
+homepage `<h1>`: short, human, no length floor. `metaDescription` is the
+search-result snippet and the `Person` structured-data description, and it
+must be 50–160 characters — the same floor the build enforces on every other
 description, and the tests fail below it.
 
 **If you delete the example post or the example project, update
