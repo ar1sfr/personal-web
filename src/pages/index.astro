@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site';
+import { personSchema } from '../lib/jsonld';
+---
+
+<BaseLayout
+  title={`${site.name} — ${site.jobTitle}`}
+  description={site.tagline}
+  pathname="/"
+  jsonLd={[personSchema()]}
+>
+  <h1>{site.tagline}</h1>
+</BaseLayout>

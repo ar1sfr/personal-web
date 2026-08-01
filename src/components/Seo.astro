@@ -1,0 +1,36 @@
+---
+import { site } from '../data/site';
+import { canonicalUrl } from '../lib/seo';
+
+interface Props {
+  title: string;
+  description: string;
+  pathname: string;
+  jsonLd?: Record<string, unknown>[];
+  ogType?: 'website' | 'article';
+}
+
+const { title, description, pathname, jsonLd = [], ogType = 'website' } = Astro.props;
+const canonical = canonicalUrl(pathname);
+const ogImage = canonicalUrl('/og-default.png');
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={ogType} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:site_name" content={site.name} />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+
+{jsonLd.map((data) => (
+  <script type="application/ld+json" set:html={JSON.stringify(data)} />
+))}
