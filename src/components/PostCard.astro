@@ -17,7 +17,7 @@ const { title, description, href, pubDate, draft = false } = Astro.props;
     <time datetime={toISODate(pubDate)}>{formatDate(pubDate)}</time>
     {draft && <span class="draft">Draft</span>}
   </p>
-  <h3><a href={href}>{title}</a></h3>
+  <h2><a href={href}>{title}</a></h2>
   <p>{description}</p>
 </article>
 
@@ -27,9 +27,9 @@ const { title, description, href, pubDate, draft = false } = Astro.props;
     border-bottom: 1px solid var(--color-border);
   }
   .entry p:first-child { margin-bottom: var(--space-1); }
-  h3 { margin-bottom: var(--space-2); }
-  h3 a { text-decoration: none; }
-  h3 a:hover { text-decoration: underline; }
+  h2 { margin-bottom: var(--space-2); }
+  h2 a { text-decoration: none; }
+  h2 a:hover { text-decoration: underline; }
   .draft {
     margin-left: var(--space-2);
     border: 1px solid var(--color-accent);

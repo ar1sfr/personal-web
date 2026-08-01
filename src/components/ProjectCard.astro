@@ -6,13 +6,24 @@ interface Props {
   stack: readonly string[];
   repoUrl?: string;
   liveUrl?: string;
+  headingLevel?: 'h2' | 'h3';
 }
 
-const { title, description, href, stack, repoUrl, liveUrl } = Astro.props;
+const {
+  title,
+  description,
+  href,
+  stack,
+  repoUrl,
+  liveUrl,
+  headingLevel = 'h3',
+} = Astro.props;
+
+const Heading = headingLevel;
 ---
 
 <article class="card">
-  <h3><a href={href}>{title}</a></h3>
+  <Heading><a href={href}>{title}</a></Heading>
   <p>{description}</p>
   <p class="muted">{stack.join(' · ')}</p>
   {(repoUrl || liveUrl) && (
@@ -32,8 +43,8 @@ const { title, description, href, stack, repoUrl, liveUrl } = Astro.props;
     transition: border-color 150ms ease;
   }
   .card:hover { border-color: var(--color-accent); }
-  h3 { margin-bottom: var(--space-2); }
-  h3 a { text-decoration: none; }
+  h2, h3 { margin-bottom: var(--space-2); }
+  h2 a, h3 a { text-decoration: none; }
   p { margin-bottom: var(--space-2); }
   .links { display: flex; gap: var(--space-4); font-size: var(--fs-sm); margin-bottom: 0; }
 </style>
