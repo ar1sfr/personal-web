@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site';
+---
+
+<BaseLayout
+  title={`Contact — ${site.name}`}
+  description="How to reach me: email, GitHub, and LinkedIn, plus what to expect on response time and the kind of work I'm open to."
+  pathname="/contact"
+>
+  <div class="prose">
+    <h1>Contact</h1>
+
+    <p>
+      {/* TODO(owner): replace with your own framing — what you'd like to be
+          contacted about, and what you'd rather not be contacted about. */}
+      I'm open to backend engineering roles and interesting problems. Email is
+      the most reliable way to reach me.
+    </p>
+
+    <ul class="methods">
+      <li><strong>Email</strong> — <a href={`mailto:${site.email}`}>{site.email}</a></li>
+      <li><strong>GitHub</strong> — <a href={site.social.github} rel="me noopener">{site.social.github}</a></li>
+      <li><strong>LinkedIn</strong> — <a href={site.social.linkedin} rel="me noopener">{site.social.linkedin}</a></li>
+    </ul>
+
+    <p class="muted">
+      {/* TODO(owner): adjust or delete. */}
+      I usually reply within a few days.
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  div { margin-top: var(--space-12); }
+  .methods { padding-left: var(--space-6); }
+  .methods li { margin-bottom: var(--space-2); }
+</style>

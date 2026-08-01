@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site';
+---
+
+<BaseLayout
+  title={`Page not found — ${site.name}`}
+  description="That page doesn't exist. Links back to the homepage, the blog, and the projects index."
+  pathname="/404"
+>
+  <div class="prose">
+    <h1>Page not found</h1>
+    <p>That page doesn't exist — it may have moved or never existed.</p>
+    <ul>
+      <li><a href="/">Homepage</a></li>
+      <li><a href="/blog">Blog</a></li>
+      <li><a href="/projects">Projects</a></li>
+    </ul>
+  </div>
+</BaseLayout>
+
+<style>
+  div { margin-top: var(--space-12); }
+  ul { padding-left: var(--space-6); }
+</style>

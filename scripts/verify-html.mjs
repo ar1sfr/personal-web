@@ -54,6 +54,8 @@ await verify('projects/index.html', { jsonLdTypes: [] });
 await verify('projects/rate-limited-payment-gateway/index.html', {
   jsonLdTypes: ['BreadcrumbList'],
 });
+await verify('contact/index.html', { jsonLdTypes: [] });
+await verify('404.html', { jsonLdTypes: [] });
 
 if (failures.length > 0) {
   console.error(`verify-html: ${failures.length} failure(s)\n`);
