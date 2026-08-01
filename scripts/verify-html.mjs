@@ -50,6 +50,10 @@ await verify('blog/index.html', { jsonLdTypes: [] });
 await verify('blog/handling-retries-in-go/index.html', {
   jsonLdTypes: ['BlogPosting', 'BreadcrumbList'],
 });
+await verify('projects/index.html', { jsonLdTypes: [] });
+await verify('projects/rate-limited-payment-gateway/index.html', {
+  jsonLdTypes: ['BreadcrumbList'],
+});
 
 if (failures.length > 0) {
   console.error(`verify-html: ${failures.length} failure(s)\n`);

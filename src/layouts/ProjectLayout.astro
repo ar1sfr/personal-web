@@ -1,0 +1,52 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { breadcrumbSchema } from '../lib/jsonld';
+
+interface Props {
+  title: string;
+  description: string;
+  slug: string;
+  role: string;
+  stack: readonly string[];
+  repoUrl?: string;
+  liveUrl?: string;
+}
+
+const { title, description, slug, role, stack, repoUrl, liveUrl } = Astro.props;
+
+const jsonLd = [
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Projects', path: '/projects' },
+    { name: title, path: `/projects/${slug}` },
+  ]),
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  pathname={`/projects/${slug}`}
+  jsonLd={jsonLd}
+>
+  <article class="prose">
+    <h1>{title}</h1>
+    <p class="muted">{role} · {stack.join(' · ')}</p>
+
+    {(repoUrl || liveUrl) && (
+      <p class="links">
+        {repoUrl && <a href={repoUrl} rel="noopener">Repository</a>}
+        {liveUrl && <a href={liveUrl} rel="noopener">Live site</a>}
+      </p>
+    )}
+
+    <slot />
+  </article>
+
+  <p><a href="/projects">← All projects</a></p>
+</BaseLayout>
+
+<style>
+  article { margin-top: var(--space-12); }
+  .links { display: flex; gap: var(--space-4); }
+</style>

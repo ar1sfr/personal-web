@@ -1,0 +1,45 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { site } from '../../data/site';
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+---
+
+<BaseLayout
+  title={`Projects — ${site.name}`}
+  description="Selected engineering projects, with the problem each one solved, the approach taken, and what came out of it."
+  pathname="/projects"
+>
+  <h1>Projects</h1>
+
+  {projects.length === 0 ? (
+    <p>No projects yet.</p>
+  ) : (
+    <div class="cards">
+      {projects.map((project) => (
+        <ProjectCard
+          title={project.data.title}
+          description={project.data.description}
+          href={`/projects/${project.id}`}
+          stack={project.data.stack}
+          repoUrl={project.data.repoUrl}
+          liveUrl={project.data.liveUrl}
+          headingLevel="h2"
+        />
+      ))}
+    </div>
+  )}
+</BaseLayout>
+
+<style>
+  .cards {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    margin-top: var(--space-8);
+  }
+</style>
