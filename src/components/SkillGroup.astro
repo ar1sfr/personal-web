@@ -32,6 +32,14 @@ const { name, items } = Astro.props;
     padding: 0;
   }
 
-  /* No separator character: the gap does the work. A low-contrast glyph
-     between every item would be both decoration and a contrast failure. */
+  /* A separator is load-bearing here, not decoration: several entries are
+     multi-word ("REST API design", "GitHub Actions"), so whitespace alone
+     leaves it ambiguous where one skill ends and the next begins.
+     The middot matches the tech lists on experience and project entries,
+     and sits at muted text colour — 7.36:1, comfortably above AA. An
+     earlier version used the border colour and measured 1.20:1. */
+  li:not(:last-child)::after {
+    content: ' ·';
+    color: var(--color-text-muted);
+  }
 </style>
