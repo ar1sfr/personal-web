@@ -4,10 +4,9 @@ description: A practical look at exponential backoff, jitter, and why naive retr
 pubDate: 2026-08-01
 tags: ['go', 'reliability']
 draft: false
+# TODO(owner): replace this entire file with your first real post. It is
+#      here as a worked example of valid frontmatter. Keep the field shape.
 ---
-
-<!-- TODO(owner): replace this entire file with your first real post. It is
-     here as a worked example of valid frontmatter. Keep the field shape. -->
 
 A retry loop without backoff is a load generator pointed at your own
 database. When a dependency slows down, every caller retries at once, and

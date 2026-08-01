@@ -52,7 +52,17 @@ grep -rn "TODO(owner)" src/
 
 The tagline in `site.ts` is the single highest-leverage piece of text on the
 site: it becomes the homepage `<h1>`, the default meta description, and the
-`Person` structured-data description. Maximum 90 characters.
+`Person` structured-data description. Between 50 and 90 characters — the
+50-character floor is the same one the build enforces on every other
+description, and the tests fail below it.
+
+**If you delete the example post or the example project, update
+`lighthouserc.json`.** Its `url` list names them explicitly
+(`/blog/handling-retries-in-go/` and
+`/projects/rate-limited-payment-gateway/`), and Lighthouse fails on a URL
+that no longer builds. Replace them with your own paths — the list is
+deliberately explicit rather than auto-discovered. `npm run verify:html`
+needs no such edit; it checks whatever pages the build produced.
 
 ## Deployment setup (one-time)
 

@@ -41,6 +41,14 @@ describe('blogPostingSchema', () => {
     expect(blogPostingSchema(input)['@type']).toBe('BlogPosting');
   });
 
+  it('passes the title through as headline', () => {
+    expect(blogPostingSchema(input).headline).toBe(input.title);
+  });
+
+  it('passes the description through unchanged', () => {
+    expect(blogPostingSchema(input).description).toBe(input.description);
+  });
+
   it('uses the absolute canonical post url', () => {
     expect(blogPostingSchema(input).url).toBe('https://arisfathur.my.id/blog/handling-retries-in-go');
   });

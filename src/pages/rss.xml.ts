@@ -12,6 +12,10 @@ export async function GET() {
     title: `${site.name} — Blog`,
     description: 'Articles on backend engineering and reliability.',
     site: site.url,
+    // Match astro.config.mjs `trailingSlash: 'never'` and the canonical tag.
+    // <guid isPermaLink="true"> is a permalink: a later change of URL shape
+    // re-issues every item as new to existing subscribers.
+    trailingSlash: false,
     items: posts.map((post) => ({
       title: post.data.title,
       description: post.data.description,

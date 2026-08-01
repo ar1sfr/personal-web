@@ -6,8 +6,10 @@ export const site = {
   // TODO(owner): your job title, e.g. 'Backend Engineer'
   jobTitle: 'Backend Engineer',
 
-  // TODO(owner): one line, max 90 chars. Becomes the homepage <h1> and the
+  // TODO(owner): one line, 50-90 chars. Becomes the homepage <h1> and the
   // default meta description — the highest-leverage SEO text on the site.
+  // The 50-character floor is enforced by tests/site.test.ts and by
+  // scripts/verify-html.mjs; below it Google writes its own description.
   tagline: 'Backend engineer building reliable services in Go.',
 
   // TODO(owner): replace with your real contact address

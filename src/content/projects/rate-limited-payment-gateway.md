@@ -6,11 +6,10 @@ role: Backend engineer
 repoUrl: https://github.com/arisfathur/example
 featured: true
 order: 1
+# TODO(owner): replace with a real project. Keep the three-part shape
+#      below — it is what makes a project page persuasive rather than a
+#      feature list.
 ---
-
-<!-- TODO(owner): replace with a real project. Keep the three-part shape
-     below — it is what makes a project page persuasive rather than a
-     feature list. -->
 
 ## Problem
 

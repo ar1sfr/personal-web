@@ -45,21 +45,23 @@ const featured = (await getCollection('projects'))
     </div>
   </section>
 
-  <section aria-labelledby="experience">
-    <h2 id="experience">Experience</h2>
-    {rendered.map(({ entry, Content }) => (
-      <ExperienceItem
-        company={entry.data.company}
-        role={entry.data.role}
-        location={entry.data.location}
-        startDate={entry.data.startDate}
-        endDate={entry.data.endDate}
-        tech={entry.data.tech}
-      >
-        <Content />
-      </ExperienceItem>
-    ))}
-  </section>
+  {rendered.length > 0 && (
+    <section aria-labelledby="experience">
+      <h2 id="experience">Experience</h2>
+      {rendered.map(({ entry, Content }) => (
+        <ExperienceItem
+          company={entry.data.company}
+          role={entry.data.role}
+          location={entry.data.location}
+          startDate={entry.data.startDate}
+          endDate={entry.data.endDate}
+          tech={entry.data.tech}
+        >
+          <Content />
+        </ExperienceItem>
+      ))}
+    </section>
+  )}
 
   {featured.length > 0 && (
     <section aria-labelledby="projects">
