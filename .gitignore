@@ -12,5 +12,8 @@ node_modules/
 # tooling
 .lighthouseci/
 
+# subagent-driven-development scratch workspace
+.superpowers/
+
 # macOS
 .DS_Store

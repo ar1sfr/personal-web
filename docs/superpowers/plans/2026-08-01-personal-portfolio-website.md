@@ -811,23 +811,26 @@ Expected: build succeeds with no content errors. Astro reports the synced collec
 
 - [ ] **Step 8: Verify the schema actually rejects bad content**
 
-This proves the guarantee rather than assuming it. Temporarily break a file:
+This proves the guarantee rather than assuming it. The content files are not
+committed until Step 9, so restore from a copy rather than from git:
 
 ```bash
-# Make the description too short, then build
+cp src/content/blog/handling-retries-in-go.md /tmp/post-backup.md
 sed -i '' 's/^description: A practical look.*/description: Too short./' src/content/blog/handling-retries-in-go.md
 npm run build
 ```
 
 Expected: build FAILS, naming `handling-retries-in-go.md` and the `description` field.
 
-Now restore it:
+Now restore and confirm the failure was caused only by the edit:
 
 ```bash
-git checkout src/content/blog/handling-retries-in-go.md 2>/dev/null || true
+cp /tmp/post-backup.md src/content/blog/handling-retries-in-go.md
+rm /tmp/post-backup.md
+npm run build
 ```
 
-If the file was not yet committed, re-apply the correct `description` line from Step 2 by hand. Re-run `npm run build` and confirm it succeeds before continuing.
+Expected: build succeeds. Do not continue until it does.
 
 - [ ] **Step 9: Commit**
 
