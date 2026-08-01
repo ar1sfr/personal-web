@@ -17,19 +17,32 @@ describe('blogSchema', () => {
     expect(blog.safeParse(validPost).success).toBe(true);
   });
 
-  it('rejects a title over 60 characters', () => {
-    const result = blog.safeParse({ ...validPost, title: 'x'.repeat(61) });
-    expect(result.success).toBe(false);
+  // Boundary pairs. Each bound needs BOTH sides: a reject-past-limit test
+  // alone would still pass against `.max(59)`, because a 61-character title
+  // is rejected either way. The accept-at-limit case is what pins the number.
+
+  it('accepts a title of exactly 60 characters', () => {
+    expect(blog.safeParse({ ...validPost, title: 'x'.repeat(60) }).success).toBe(true);
   });
 
-  it('rejects a description under 50 characters', () => {
-    const result = blog.safeParse({ ...validPost, description: 'Too short.' });
-    expect(result.success).toBe(false);
+  it('rejects a title of 61 characters', () => {
+    expect(blog.safeParse({ ...validPost, title: 'x'.repeat(61) }).success).toBe(false);
   });
 
-  it('rejects a description over 160 characters', () => {
-    const result = blog.safeParse({ ...validPost, description: 'x'.repeat(161) });
-    expect(result.success).toBe(false);
+  it('accepts a description of exactly 50 characters', () => {
+    expect(blog.safeParse({ ...validPost, description: 'x'.repeat(50) }).success).toBe(true);
+  });
+
+  it('rejects a description of 49 characters', () => {
+    expect(blog.safeParse({ ...validPost, description: 'x'.repeat(49) }).success).toBe(false);
+  });
+
+  it('accepts a description of exactly 160 characters', () => {
+    expect(blog.safeParse({ ...validPost, description: 'x'.repeat(160) }).success).toBe(true);
+  });
+
+  it('rejects a description of 161 characters', () => {
+    expect(blog.safeParse({ ...validPost, description: 'x'.repeat(161) }).success).toBe(false);
   });
 
   it('requires pubDate', () => {
@@ -55,6 +68,13 @@ describe('blogSchema', () => {
 
   it('rejects heroImage with an empty heroImageAlt', () => {
     const result = blog.safeParse({ ...validPost, heroImage: './cover.png', heroImageAlt: '' });
+    expect(result.success).toBe(false);
+  });
+
+  // Without this case the `.trim()` in the refine is untested — deleting it
+  // would let whitespace-only alt text ship and no test would notice.
+  it('rejects heroImage with a whitespace-only heroImageAlt', () => {
+    const result = blog.safeParse({ ...validPost, heroImage: './cover.png', heroImageAlt: '   ' });
     expect(result.success).toBe(false);
   });
 
