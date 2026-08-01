@@ -1,0 +1,61 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { formatDate, toISODate } from '../lib/date';
+import { blogPostingSchema, breadcrumbSchema } from '../lib/jsonld';
+
+interface Props {
+  title: string;
+  description: string;
+  slug: string;
+  pubDate: Date;
+  updatedDate?: Date;
+  tags: readonly string[];
+}
+
+const { title, description, slug, pubDate, updatedDate, tags } = Astro.props;
+
+const jsonLd = [
+  blogPostingSchema({ title, description, slug, pubDate, updatedDate }),
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Blog', path: '/blog' },
+    { name: title, path: `/blog/${slug}` },
+  ]),
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  pathname={`/blog/${slug}`}
+  ogType="article"
+  jsonLd={jsonLd}
+>
+  <article class="prose">
+    <h1>{title}</h1>
+    <p class="muted">
+      <time datetime={toISODate(pubDate)}>{formatDate(pubDate)}</time>
+      {updatedDate && (
+        <span>
+          {' · Updated '}
+          <time datetime={toISODate(updatedDate)}>{formatDate(updatedDate)}</time>
+        </span>
+      )}
+    </p>
+
+    <slot />
+
+    {tags.length > 0 && <p class="muted tags">{tags.join(' · ')}</p>}
+  </article>
+
+  <p><a href="/blog">← All posts</a></p>
+</BaseLayout>
+
+<style>
+  article { margin-top: var(--space-12); }
+  .tags {
+    margin-top: var(--space-12);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+</style>

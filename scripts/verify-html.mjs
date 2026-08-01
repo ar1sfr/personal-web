@@ -46,6 +46,10 @@ async function verify(relPath, expectations) {
 }
 
 await verify('index.html', { jsonLdTypes: ['Person'] });
+await verify('blog/index.html', { jsonLdTypes: [] });
+await verify('blog/handling-retries-in-go/index.html', {
+  jsonLdTypes: ['BlogPosting', 'BreadcrumbList'],
+});
 
 if (failures.length > 0) {
   console.error(`verify-html: ${failures.length} failure(s)\n`);

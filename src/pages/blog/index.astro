@@ -1,0 +1,33 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { site } from '../../data/site';
+import { getPublishedPosts } from '../../lib/posts';
+
+const posts = getPublishedPosts(await getCollection('blog'), {
+  includeDrafts: import.meta.env.DEV,
+});
+---
+
+<BaseLayout
+  title={`Blog — ${site.name}`}
+  description="Articles on backend engineering, reliability, and lessons from building and running production services."
+  pathname="/blog"
+>
+  <h1>Blog</h1>
+
+  {posts.length === 0 ? (
+    <p>No posts yet.</p>
+  ) : (
+    posts.map((post) => (
+      <PostCard
+        title={post.data.title}
+        description={post.data.description}
+        href={`/blog/${post.id}`}
+        pubDate={post.data.pubDate}
+        draft={post.data.draft}
+      />
+    ))
+  )}
+</BaseLayout>

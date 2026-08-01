@@ -1,0 +1,40 @@
+---
+import { formatDate, toISODate } from '../lib/date';
+
+interface Props {
+  title: string;
+  description: string;
+  href: string;
+  pubDate: Date;
+  draft?: boolean;
+}
+
+const { title, description, href, pubDate, draft = false } = Astro.props;
+---
+
+<article class="entry">
+  <p class="muted">
+    <time datetime={toISODate(pubDate)}>{formatDate(pubDate)}</time>
+    {draft && <span class="draft">Draft</span>}
+  </p>
+  <h3><a href={href}>{title}</a></h3>
+  <p>{description}</p>
+</article>
+
+<style>
+  .entry {
+    padding-block: var(--space-6);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .entry p:first-child { margin-bottom: var(--space-1); }
+  h3 { margin-bottom: var(--space-2); }
+  h3 a { text-decoration: none; }
+  h3 a:hover { text-decoration: underline; }
+  .draft {
+    margin-left: var(--space-2);
+    border: 1px solid var(--color-accent);
+    border-radius: 999px;
+    padding: 0 var(--space-2);
+    color: var(--color-accent);
+  }
+</style>
