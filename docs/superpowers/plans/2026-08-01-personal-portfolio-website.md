@@ -2704,6 +2704,14 @@ Create `lighthouserc.json`. `staticDistDir` makes LHCI serve `dist/` itself, so 
   "ci": {
     "collect": {
       "staticDistDir": "./dist",
+      "url": [
+        "/",
+        "/blog/",
+        "/blog/handling-retries-in-go/",
+        "/projects/",
+        "/projects/rate-limited-payment-gateway/",
+        "/contact/"
+      ],
       "numberOfRuns": 3
     },
     "assert": {
@@ -2778,19 +2786,29 @@ jobs:
         run: npm run verify:html
 
       - name: Check internal links
-        run: npx linkinator dist --recurse --silent --skip "^https?://"
+        run: npx linkinator dist --recurse --silent --skip "^https?://(?!(127\.0\.0\.1|localhost)(:|/|$))"
 
       - name: Lighthouse
         run: npx lhci autorun
 ```
 
-The `--skip "^https?://"` flag limits link checking to internal links. External links are the owner's placeholder URLs until real content lands, and a third-party outage should not fail an unrelated pull request.
+The `--skip` regex limits link checking to internal links, while the negative
+lookahead deliberately spares localhost. A bare `--skip "^https?://"` looks
+right and is a no-op: linkinator serves `dist/` on localhost, so that pattern
+matches its own crawl root, and it scans **0 links** while reporting success —
+a check that can never fail. External links are the owner's placeholder URLs
+until real content lands, and a third-party outage should not fail an unrelated
+pull request.
+
+Explicit `url` entries in `lighthouserc.json` matter for the same reason:
+`staticDistDir` auto-discovery picked up only `404.html`, so the budgets
+reported green while every page that matters went unmeasured.
 
 - [ ] **Step 5: Run the full pipeline locally in sequence**
 
 ```bash
 npm ci && npm run check && npm test && npm run build && npm run verify:html \
-  && npx linkinator dist --recurse --silent --skip "^https?://" \
+  && npx linkinator dist --recurse --silent --skip "^https?://(?!(127\.0\.0\.1|localhost)(:|/|$))" \
   && npx lhci autorun
 ```
 
