@@ -25,7 +25,7 @@ const Heading = headingLevel;
 <article class="card">
   <Heading><a href={href}>{title}</a></Heading>
   <p>{description}</p>
-  <p class="muted">{stack.join(' · ')}</p>
+  <p class="muted mono">{stack.join(' · ')}</p>
   {(repoUrl || liveUrl) && (
     <p class="links">
       {repoUrl && <a href={repoUrl} rel="noopener">Repository</a>}
@@ -40,7 +40,6 @@ const Heading = headingLevel;
     border-radius: 8px;
     padding: var(--space-6);
     background: var(--color-surface);
-    transition: border-color 150ms ease;
   }
   .card:hover { border-color: var(--color-accent); }
   h2, h3 { margin-bottom: var(--space-2); }

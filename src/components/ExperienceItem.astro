@@ -11,29 +11,95 @@ interface Props {
 }
 
 const { company, role, location, startDate, endDate, tech } = Astro.props;
+
+// Rail dates are month + year only. Day precision is noise in a work
+// history, and the shorter string keeps the rail column narrow.
+const railFormat = (date: Date) =>
+  new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
 ---
 
 <article class="role">
-  <header>
-    <h3>{role} · {company}</h3>
-    <p class="muted">
-      <time datetime={toISODate(startDate)}>{formatDate(startDate)}</time>
-      {' – '}
-      {endDate
-        ? <time datetime={toISODate(endDate)}>{formatDate(endDate)}</time>
-        : <span>Present</span>}
-      {' · '}{location}
+  <div class="rail">
+    <p class="dates">
+      <time datetime={toISODate(startDate)}>{railFormat(startDate)}</time>
+      <span class="dash" aria-hidden="true">—</span>
+      {endDate ? (
+        <time datetime={toISODate(endDate)}>{railFormat(endDate)}</time>
+      ) : (
+        <span class="present">Present</span>
+      )}
     </p>
-  </header>
+    <p class="location mono">{location}</p>
+  </div>
 
-  <div class="body"><slot /></div>
-
-  {tech.length > 0 && <p class="muted tech">{tech.join(' · ')}</p>}
+  <div class="content">
+    <h3>{role} · {company}</h3>
+    <div class="body"><slot /></div>
+    {tech.length > 0 && <p class="tech mono">{tech.join(' · ')}</p>}
+  </div>
 </article>
 
 <style>
-  .role { margin-bottom: var(--space-8); }
-  h3 { margin-bottom: var(--space-1); }
-  .body :global(ul) { padding-left: var(--space-6); }
-  .tech { margin-top: var(--space-2); }
+  .role {
+    display: grid;
+    gap: var(--space-2);
+    padding-bottom: var(--space-8);
+  }
+
+  .rail p {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .dates {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  /* The dash carries meaning — it marks a range — so it is held at the
+     muted text colour (7.36:1), not at the border colour, which would
+     have measured 1.20:1 and failed the contrast audit. */
+  .dash { color: var(--color-text-muted); }
+
+  /* A current role is the one fact a recruiter scans for. */
+  .present {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: var(--color-accent);
+  }
+
+  .location { margin-top: var(--space-1); }
+
+  h3 { margin-bottom: var(--space-3); }
+  .body :global(ul) { padding-left: var(--space-6); margin: 0; }
+  .body :global(li) { margin-bottom: var(--space-2); }
+  .tech {
+    margin-top: var(--space-3);
+    margin-bottom: 0;
+    color: var(--color-text-muted);
+  }
+
+  /* Two columns once there is room for a date rail. Below that the rail
+     stacks above the role, which reads as a date label. */
+  @media (min-width: 768px) {
+    .role {
+      grid-template-columns: 8.5rem 1fr;
+      gap: var(--space-8);
+      padding-bottom: var(--space-12);
+    }
+
+    .dates { display: block; }
+    .dash { display: inline; margin-inline: 0.25rem; }
+
+    .content {
+      border-left: 1px solid var(--color-border);
+      padding-left: var(--space-8);
+    }
+  }
 </style>

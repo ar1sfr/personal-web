@@ -24,11 +24,14 @@ const { name, items } = Astro.props;
     padding: 0;
   }
   li {
-    background: var(--color-accent-subtle);
-    border: 1px solid transparent;
-    border-radius: 999px;
-    padding: var(--space-1) var(--space-3);
-    font-size: var(--fs-sm);
-    color: var(--color-accent-subtle-text);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+    background: none;
+    border: none;
+    padding: 0;
   }
+
+  /* No separator character: the gap does the work. A low-contrast glyph
+     between every item would be both decoration and a contrast failure. */
 </style>

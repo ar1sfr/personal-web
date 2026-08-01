@@ -6,11 +6,20 @@ export const site = {
   // TODO(owner): your job title, e.g. 'Backend Engineer'
   jobTitle: 'Software Engineer',
 
-  // TODO(owner): one line, 50-90 chars. Becomes the homepage <h1> and the
-  // default meta description — the highest-leverage SEO text on the site.
-  // The 50-character floor is enforced by tests/site.test.ts and by
-  // scripts/verify-html.mjs; below it Google writes its own description.
-  tagline: 'Software engineer building reliable backend services in Go, Node.js, and Java.',
+  // The headline and the meta description are deliberately separate fields.
+  // They pull in opposite directions: a description wants 50-160 characters
+  // of keyword-bearing prose for a search result, while a headline wants to
+  // land in one beat. Merging them produces an <h1> that reads like a SERP
+  // snippet, which is what this site had before.
+
+  // TODO(owner): the homepage <h1>. Short and human. No length floor.
+  tagline: 'Software engineer. Backend by craft, full-stack by habit.',
+
+  // TODO(owner): the meta description, 50-160 chars — enforced by
+  // tests/site.test.ts and scripts/verify-html.mjs. This is where the
+  // technology keywords belong, not in the headline.
+  metaDescription:
+    'Software engineer in Indonesia building reliable backend services in Go, Node.js, and Java, and the frontends that sit on top.',
 
   // TODO(owner): replace with your real contact address
   email: 'fathur.fathur7@gmail.com',

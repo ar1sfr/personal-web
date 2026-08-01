@@ -14,17 +14,21 @@ describe('site data', () => {
     expect(site.url).toBe(`https://${site.domain}`);
   });
 
+  it('metaDescription fits the 50-160 SERP snippet window', () => {
+    expect(site.metaDescription.length).toBeGreaterThanOrEqual(50);
+    expect(site.metaDescription.length).toBeLessThanOrEqual(160);
+  });
+
   it('tagline fits the 90-character cap', () => {
     expect(site.tagline.length).toBeGreaterThan(0);
     expect(site.tagline.length).toBeLessThanOrEqual(90);
   });
 
-  it('tagline is long enough to serve as the homepage meta description', () => {
-    // The tagline becomes the homepage <meta name="description">, so it is
-    // subject to the same 50-character floor the content schema enforces on
-    // Markdown descriptions. Below it, Google replaces the description with
-    // text of its own choosing.
-    expect(site.tagline.length).toBeGreaterThanOrEqual(50);
+  it('tagline and metaDescription are not the same string', () => {
+    // They were one field, which forced the <h1> to satisfy meta-description
+    // rules and made it read like a search-result snippet. If they ever
+    // converge again, that regression is back.
+    expect(site.tagline).not.toBe(site.metaDescription);
   });
 
   it('social links are absolute urls', () => {

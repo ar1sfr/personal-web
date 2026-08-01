@@ -24,7 +24,7 @@ const featured = (await getCollection('projects'))
 
 <BaseLayout
   title={`${site.name} — ${site.jobTitle}`}
-  description={site.tagline}
+  description={site.metaDescription}
   pathname="/"
   jsonLd={[personSchema()]}
 >
@@ -38,13 +38,9 @@ const featured = (await getCollection('projects'))
     </p>
   </section>
 
-  <section aria-labelledby="skills">
-    <h2 id="skills">Skills</h2>
-    <div class="skills">
-      {skillGroups.map((group) => <SkillGroup name={group.name} items={group.items} />)}
-    </div>
-  </section>
-
+  {/* Evidence before labels. Experience and projects show judgment; a skills
+      list shows vocabulary. The list used to occupy the most valuable space
+      on the page while saying the least. */}
   {rendered.length > 0 && (
     <section aria-labelledby="experience">
       <h2 id="experience">Experience</h2>
@@ -81,6 +77,13 @@ const featured = (await getCollection('projects'))
       <p><a href="/projects">All projects</a></p>
     </section>
   )}
+
+  <section aria-labelledby="skills">
+    <h2 id="skills">Skills</h2>
+    <div class="skills">
+      {skillGroups.map((group) => <SkillGroup name={group.name} items={group.items} />)}
+    </div>
+  </section>
 
   <section aria-labelledby="contact">
     <h2 id="contact">Get in touch</h2>

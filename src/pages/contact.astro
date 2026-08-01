@@ -1,6 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { site } from '../data/site';
+
+// Link text should read as a destination, not as a raw URL. The href still
+// carries the full address; this only drops the protocol noise.
+const readable = (url: string) =>
+  url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 ---
 
 <BaseLayout
@@ -20,8 +25,8 @@ import { site } from '../data/site';
 
     <ul class="methods">
       <li><strong>Email</strong> — <a href={`mailto:${site.email}`}>{site.email}</a></li>
-      <li><strong>GitHub</strong> — <a href={site.social.github} rel="me noopener">{site.social.github}</a></li>
-      <li><strong>LinkedIn</strong> — <a href={site.social.linkedin} rel="me noopener">{site.social.linkedin}</a></li>
+      <li><strong>GitHub</strong> — <a href={site.social.github} rel="me noopener">{readable(site.social.github)}</a></li>
+      <li><strong>LinkedIn</strong> — <a href={site.social.linkedin} rel="me noopener">{readable(site.social.linkedin)}</a></li>
     </ul>
 
     <p class="muted">
