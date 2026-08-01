@@ -32,5 +32,5 @@ const ogImage = canonicalUrl('/og-default.png');
 <meta name="twitter:image" content={ogImage} />
 
 {jsonLd.map((data) => (
-  <script type="application/ld+json" set:html={JSON.stringify(data)} />
+  <script type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
 ))}
