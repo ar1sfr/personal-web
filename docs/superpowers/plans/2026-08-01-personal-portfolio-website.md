@@ -118,14 +118,26 @@ Replace `astro.config.mjs`:
 ```js
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { site } from './src/data/site';
 
 export default defineConfig({
-  site: 'https://arisfathur.my.id',
+  site: site.url,
   trailingSlash: 'never',
   build: { format: 'directory' },
   integrations: [sitemap()],
 });
 ```
+
+The hostname is imported, not repeated. `astro.config`'s `site` generates
+absolute URLs in the **sitemap and RSS feed**, while `site.ts`'s `url`
+generates **canonical tags and structured data** — if those two ever
+disagree, the sitemap advertises one hostname while canonical tags claim
+another, and nothing in the browser looks wrong. Importing makes divergence
+impossible and keeps the spec's promise that changing domains is a one-line
+edit.
+
+This import resolves against `src/data/site.ts`, created in Step 7. Nothing
+runs Astro before Step 9, so the ordering is fine.
 
 - [ ] **Step 3: Configure Vitest through Astro**
 
