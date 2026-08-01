@@ -1,7 +1,7 @@
 # arisfathur.my.id
 
 Personal portfolio and blog for Aris Fathur Rahman. Static site built with
-Astro, designed for deployment on Cloudflare Pages.
+Astro, deployed to Cloudflare Workers.
 
 - **Design spec:** `docs/superpowers/specs/2026-08-01-personal-portfolio-website-design.md`
 - **Implementation plan:** `docs/superpowers/plans/2026-08-01-personal-portfolio-website.md`
@@ -23,8 +23,8 @@ npm run check    # TypeScript
 2. Copy the frontmatter from `handling-retries-in-go.md`.
 3. Set `draft: true` while writing. Drafts render in `npm run dev` and are
    excluded from production builds entirely.
-4. Remove `draft: true`, commit, push. Cloudflare Pages deploys on push
-   to `main`.
+4. Remove `draft: true`, commit, push. CI deploys to Cloudflare Workers on
+   push to `main`, but only if every check passes.
 
 **The build enforces SEO limits on your content.** A `title` over 60
 characters or a `description` outside 50–160 characters fails the build.
@@ -95,26 +95,27 @@ auto-discovery once silently measured only the 404 page. `npm run
 verify:html` needs no such edit; it checks whatever pages the build
 produced.
 
-## Deployment setup (one-time)
+## Deployment
 
-1. **GitHub:** create a repository and push.
-   ```bash
-   git remote add origin git@github.com:<you>/personal-website.git
-   git push -u origin main
-   ```
-2. **Cloudflare Pages:** create a project connected to the repository.
-   - Build command: `npm run build`
-   - Output directory: `dist`
-   - Node version: `24`
-3. **Domain:** add `arisfathur.my.id` in Cloudflare and point your
-   registrar's nameservers at Cloudflare. Add a redirect rule sending
-   `www.arisfathur.my.id` to the apex domain — the apex is canonical, and
-   serving both dilutes ranking between them.
-4. **Google Search Console — required, not optional.** Verify the domain,
-   then submit `https://arisfathur.my.id/sitemap-index.xml`. A technically
-   sound site Google has not been told about still takes weeks to appear.
-   Skipping this step is the single most common reason a new site does not
-   show up.
+The site runs on a Cloudflare Worker named `personal-web`, serving the static
+build from `dist/` — see `wrangler.jsonc`. GitHub Actions builds it, runs the
+full gate, and deploys only if everything passes. Cloudflare's own Git
+integration is deliberately **not** connected: it runs only the build command,
+so a commit failing tests or a Lighthouse budget would deploy anyway.
+
+Two repository secrets drive it, under Settings → Secrets and variables →
+Actions: `CLOUDFLARE_API_TOKEN` (an "Edit Cloudflare Workers" token scoped to
+this account and the `arisfathur.my.id` zone) and `CLOUDFLARE_ACCOUNT_ID`.
+
+The apex is canonical. `www` is a proxied CNAME with a Redirect Rule 301'ing
+it to the apex; it has no origin of its own.
+
+Rollback is `npx wrangler rollback`, or one click in the dashboard.
+
+**Google Search Console — required, not optional.** Verify the domain, then
+submit `https://arisfathur.my.id/sitemap-index.xml`. A technically sound site
+Google has not been told about still takes weeks to appear. Skipping this step
+is the single most common reason a new site does not show up.
 
 ## What CI enforces
 
