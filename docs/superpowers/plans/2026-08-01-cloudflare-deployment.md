@@ -2,13 +2,26 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Serve the existing Astro site at `https://arisfathur.my.id` from Cloudflare Workers Static Assets, deployed automatically on every push to `main` that passes the full CI gate.
+**Goal:** Put the deploy of `https://arisfathur.my.id` behind the existing CI gate, move the deployment config into the repository, and fix `www`.
 
-**Architecture:** A static-assets-only Worker with no script — `wrangler.jsonc` points Cloudflare at `dist/`, so no JavaScript runs at request time. The existing `verify` CI job uploads its validated `dist/` as an artifact; a new `deploy` job downloads that exact artifact and runs the pinned `wrangler` binary. The Worker is proven on its `workers.dev` URL *before* any DNS record changes, so the cutover is the last and smallest step.
+**Architecture:** The site is already live on a Worker named `personal-web`, deployed by Cloudflare's Git integration — which runs only the build command, so a commit that fails tests or a Lighthouse budget ships anyway. This plan replaces that with a GitHub Actions deploy: the `verify` job uploads the `dist/` it validated, a `deploy` job downloads that exact artifact and runs the pinned `wrangler`. The Cloudflare-side build is disconnected so exactly one thing deploys.
 
 **Tech Stack:** Astro 7 (static), Cloudflare Workers Static Assets, Wrangler, GitHub Actions, Vitest.
 
 **Spec:** `docs/superpowers/specs/2026-08-01-cloudflare-deployment-design.md`
+
+## Observed starting state (verified 2026-08-01, not assumed)
+
+This plan was first written against a guess that turned out wrong. What is actually true:
+
+- **The apex is live and correct.** `https://arisfathur.my.id` returns 200 and serves the real Astro build.
+- **The Worker is named `personal-web`**, not `personal-website`. It is named after the GitHub repo.
+- **The apex custom domain is already attached** — it appears in DNS as a locked `Worker` record.
+- **Deployment is Cloudflare's Git integration** (Workers Builds), configured entirely in the dashboard. `origin/main` contains no `wrangler.jsonc`, `wrangler.toml`, or any Cloudflare config. The deploy settings are invisible to the repository.
+- **`www` is broken.** It is a proxied `CNAME` to the apex with no origin behind it; requests return `522`.
+- **`gh` is not installed** on the working machine. Steps use plain `git` and the GitHub web UI.
+- **Unrelated records that must not be touched:** the tunnels `ai`, `pve`, `ssh`, `irgsh`.
+- **Known-broken, out of scope:** the `MX` record points at the apex, which is proxied and serves a Worker, so mail is undeliverable. `mail` and `ftp` are proxied CNAMEs to the apex and are equally meaningless. Two `NS` records point at `bromo`/`rinjani.cloudhost.id`, leftovers from the previous DNS host. None of these are fixed here.
 
 ## Global Constraints
 
@@ -16,20 +29,30 @@
 - The site ships **zero client-side JavaScript**. `scripts/verify-html.mjs` enforces this and the Worker must not reintroduce it via a `main` script.
 - Lighthouse budgets are gates, not targets: Performance ≥ 95, SEO = 100, Accessibility ≥ 95, Best Practices ≥ 95.
 - `src/data/site.ts` is the single source of truth for the hostname. Never hard-code `arisfathur.my.id` in application code. Config files and docs may name it.
+- The Worker name is **`personal-web`**. Deploying under any other name creates a second Worker and leaves the domain attached to the first.
 - The apex is canonical; `www` 301s to it.
-- **Mail records (`MX` and anything mail-related) are never touched.**
+- **Mail records are never touched**, broken though they are.
 - Astro config values this plan depends on, verbatim: `trailingSlash: 'never'`, `build: { format: 'directory' }`, `site: site.url`.
-- Tasks 4, 6 and 8 are performed by the repository owner in the Cloudflare and GitHub dashboards. An agent cannot complete them and must stop and hand off.
+- Tasks 4, 5, 7 and 9 Step 5 are performed by the repository owner in a dashboard. An agent cannot complete them and must stop and hand off.
 
 ## File Structure
 
 | File | Responsibility |
 |---|---|
-| `wrangler.jsonc` (create) | Declares the Worker: name, compatibility date, and how `dist/` is served. The only Cloudflare config in the repo. |
-| `tests/deploy.test.ts` (create) | Locks the coupling between Astro's URL generation and Cloudflare's asset routing, and guards the no-script promise. |
+| `wrangler.jsonc` (create) | Declares the Worker: name, compatibility date, and how `dist/` is served. Moves deploy config out of the dashboard and into version control. |
+| `tests/deploy.test.ts` (create) | Locks the coupling between Astro's URL generation and Cloudflare's asset routing, guards the no-script promise, and pins the Worker name. |
 | `.github/workflows/ci.yml` (modify) | Gains an artifact upload on `verify` and a `deploy` job gated on it. |
 | `package.json` (modify) | Pins `wrangler` in `devDependencies`. |
 | `README.md` (modify) | Replaces the Cloudflare Pages instructions with what actually ships. |
+
+## Ordering
+
+The sequence avoids ever having two deployers or a broken live site:
+
+1. Tasks 1–3 land on a branch. Pull requests do not deploy, so nothing changes in production.
+2. Task 4 puts the secrets in place.
+3. Task 5 disconnects the Cloudflare build. Auto-deploy pauses; the site keeps serving the last version.
+4. Task 6 merges, and Actions takes over.
 
 ---
 
@@ -42,7 +65,7 @@
 
 **Interfaces:**
 - Consumes: `astro.config.mjs`'s default export (`trailingSlash`, verified importable from a `.ts` test under `astro check`).
-- Produces: `wrangler.jsonc` with Worker name `personal-website`. Task 2 deploys it; Task 6 attaches a domain to that exact name.
+- Produces: `wrangler.jsonc` declaring Worker name `personal-web`. Task 2 deploys it.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -70,6 +93,13 @@ function readWranglerConfig() {
 
 describe('wrangler config', () => {
   const config = readWranglerConfig();
+
+  it('deploys to the Worker the domain is attached to', () => {
+    // The custom domain arisfathur.my.id is bound to a Worker named
+    // `personal-web`. Deploying under a different name silently creates a
+    // second Worker and leaves the live site on the old one.
+    expect(config.name).toBe('personal-web');
+  });
 
   it('serves the Astro build output', () => {
     expect(config.assets.directory).toBe('./dist');
@@ -120,7 +150,8 @@ Create `wrangler.jsonc`:
 
 ```jsonc
 {
-  "name": "personal-website",
+  // Must match the existing Worker the custom domain is attached to.
+  "name": "personal-web",
   "compatibility_date": "2026-08-01",
   // No "main": the site is fully static, so no Worker code runs per request.
   "assets": {
@@ -144,7 +175,7 @@ This adds `wrangler` to `devDependencies` and updates `package-lock.json`. CI in
 - [ ] **Step 5: Run the test to verify it passes**
 
 Run: `npx vitest run tests/deploy.test.ts`
-Expected: PASS, 4 tests.
+Expected: PASS, 5 tests.
 
 - [ ] **Step 6: Run the full gate**
 
@@ -160,15 +191,19 @@ Expected: the file is listed. `not_found_handling: "404-page"` depends on it.
 
 ```bash
 git add wrangler.jsonc tests/deploy.test.ts package.json package-lock.json
-git commit -m "feat: add Cloudflare Workers static assets config
+git commit -m "feat: bring the Cloudflare deploy config into the repo
+
+The Worker was deployed by Cloudflare's Git integration with its build
+settings living only in the dashboard, invisible to this repository and
+unreviewable. This puts them in version control.
 
 Serves dist/ with drop-trailing-slash to match Astro's trailingSlash:
 'never', and 404-page handling so unknown paths get the real 404 with a
 404 status. No main script, so nothing runs at request time.
 
 tests/deploy.test.ts derives the expected html_handling from the Astro
-config rather than hard-coding it, so changing one file without the
-other fails CI."
+config rather than hard-coding it, and pins the Worker name, so the
+mismatch that would deploy to a second Worker fails CI instead."
 ```
 
 ---
@@ -180,7 +215,7 @@ other fails CI."
 
 **Interfaces:**
 - Consumes: `wrangler.jsonc` from Task 1; repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` created in Task 4.
-- Produces: an artifact named `dist`, and a deployed Worker named `personal-website`.
+- Produces: an artifact named `dist`, and a deployed Worker named `personal-web`.
 
 - [ ] **Step 1: Add the artifact upload to the `verify` job**
 
@@ -233,7 +268,7 @@ Append to `.github/workflows/ci.yml`, at the same indentation as `verify:`:
 
 The job downloads `dist` rather than rebuilding, so the bytes deployed are the bytes Lighthouse and the HTML verification passed. `needs: verify` means any failing check blocks the deploy. The `if` condition keeps pull requests from deploying.
 
-- [ ] **Step 3: Validate the workflow file parses**
+- [ ] **Step 3: Validate the workflow structure**
 
 Run:
 
@@ -248,18 +283,9 @@ console.log('workflow structure OK');
 "
 ```
 
-Expected: `workflow structure OK`. This checks structure only — no YAML parser is available without adding a dependency, and the real proof is Step 2 of Task 5, where a pull request must run `verify` without running `deploy`.
+Expected: `workflow structure OK`. This checks structure only — no YAML parser is available without adding a dependency, and the real proof is Task 6 Step 2, where a pull request must run `verify` without running `deploy`.
 
-- [ ] **Step 4: Confirm the deploy job cannot run before its gate**
-
-Read the file back and check three things by eye:
-1. `deploy` is a sibling of `verify` under `jobs:`, indented two spaces.
-2. `needs: verify` is present.
-3. The `if:` line names both `push` and `refs/heads/main`.
-
-Expected: all three true. There is no way to test this locally — getting it wrong means either deploying from pull requests or deploying past a red build.
-
-- [ ] **Step 5: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add .github/workflows/ci.yml
@@ -269,8 +295,9 @@ The verify job uploads its dist/ as an artifact and deploy downloads it,
 so production gets the exact bytes that passed HTML verification, link
 checking, and the Lighthouse budgets rather than a second build.
 
-needs: verify plus a push-to-main condition means a red build or a pull
-request cannot reach production."
+Cloudflare's Git integration ran only the build command, so a commit
+failing tests or a Lighthouse budget deployed anyway. needs: verify plus
+a push-to-main condition closes that."
 ```
 
 ---
@@ -279,10 +306,6 @@ request cannot reach production."
 
 **Files:**
 - Modify: `README.md` — the "Deployment setup (one-time)" section, and the Cloudflare Pages sentence in "Publishing a blog post".
-
-**Interfaces:**
-- Consumes: the final shape of Tasks 1 and 2.
-- Produces: nothing code depends on.
 
 - [ ] **Step 1: Fix the publishing note**
 
@@ -305,32 +328,27 @@ with:
 Replace the whole "Deployment setup (one-time)" section with:
 
 ```markdown
-## Deployment setup (one-time)
+## Deployment
 
-The site runs on Cloudflare Workers Static Assets. GitHub Actions builds it,
-runs the full gate, and deploys only if everything passes — see
-`docs/superpowers/plans/2026-08-01-cloudflare-deployment.md` for the
-step-by-step with dashboard screenshots' worth of detail.
+The site runs on a Cloudflare Worker named `personal-web`, serving the static
+build from `dist/` — see `wrangler.jsonc`. GitHub Actions builds it, runs the
+full gate, and deploys only if everything passes. Cloudflare's own Git
+integration is deliberately **not** connected: it runs only the build command,
+so a commit failing tests or a Lighthouse budget would deploy anyway.
 
-1. **Cloudflare API token:** My Profile → API Tokens → Create Token → the
-   "Edit Cloudflare Workers" template, scoped to this account and the
-   `arisfathur.my.id` zone.
-2. **GitHub secrets:** repository Settings → Secrets and variables → Actions.
-   Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-3. **First deploy:** push to `main`. The Worker is created and served at
-   `personal-website.<subdomain>.workers.dev`. Check it there before touching
-   DNS.
-4. **Domain:** delete the apex and `www` `A` records, then Worker → Settings
-   → Domains & Routes → add `arisfathur.my.id`. For `www`, add a proxied
-   `AAAA` record to `100::` and a Redirect Rule 301'ing it to the apex. Leave
-   every mail record alone.
-5. **Google Search Console — required, not optional.** Verify the domain,
-   then submit `https://arisfathur.my.id/sitemap-index.xml`. A technically
-   sound site Google has not been told about still takes weeks to appear.
-   Skipping this step is the single most common reason a new site does not
-   show up.
+Two repository secrets drive it, under Settings → Secrets and variables →
+Actions: `CLOUDFLARE_API_TOKEN` (an "Edit Cloudflare Workers" token scoped to
+this account and the `arisfathur.my.id` zone) and `CLOUDFLARE_ACCOUNT_ID`.
+
+The apex is canonical. `www` is a proxied CNAME with a Redirect Rule 301'ing
+it to the apex; it has no origin of its own.
 
 Rollback is `npx wrangler rollback`, or one click in the dashboard.
+
+**Google Search Console — required, not optional.** Verify the domain, then
+submit `https://arisfathur.my.id/sitemap-index.xml`. A technically sound site
+Google has not been told about still takes weeks to appear. Skipping this step
+is the single most common reason a new site does not show up.
 ```
 
 - [ ] **Step 3: Verify no stale Pages references remain**
@@ -347,40 +365,33 @@ git commit -m "docs: README describes the Workers deploy, not Pages"
 
 ---
 
-### Task 4: **[OWNER]** Cloudflare token and GitHub secrets
+### Task 4: [OWNER] Cloudflare token and GitHub secrets
 
-An agent cannot do this. Stop here and hand off; resume at Task 5 once the owner confirms both secrets exist.
-
-**Files:** none.
-
-**Interfaces:**
-- Produces: repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, consumed by Task 2's workflow.
+An agent cannot do this. Stop and hand off; resume at Task 5 once both secrets exist.
 
 - [ ] **Step 1: Copy the Account ID**
 
-Go to <https://dash.cloudflare.com> → select your account → **Workers & Pages**. The **Account ID** is in the right-hand sidebar. It is a 32-character hex string. It is also the first path segment of the dashboard URL: `dash.cloudflare.com/<account-id>/...`
-
-This value is not a secret in the cryptographic sense, but store it as one anyway so it is not printed in build logs.
+<https://dash.cloudflare.com> → your account → **Workers & Pages**. The **Account ID** is in the right-hand sidebar, a 32-character hex string. It is also the first path segment of the dashboard URL.
 
 - [ ] **Step 2: Create the API token**
 
-<https://dash.cloudflare.com> → profile icon (top right) → **My Profile** → **API Tokens** → **Create Token**.
+Profile icon (top right) → **My Profile** → **API Tokens** → **Create Token**.
 
-- Find **Edit Cloudflare Workers** in the template list → **Use template**.
+- **Edit Cloudflare Workers** template → **Use template**.
 - **Account Resources:** Include → your account (not "All accounts").
-- **Zone Resources:** Include → Specific zone → `arisfathur.my.id` (not "All zones").
+- **Zone Resources:** Include → Specific zone → `arisfathur.my.id`.
 - Leave TTL and IP filtering empty.
 - **Continue to summary** → **Create Token**.
 
-The template grants Workers Scripts edit, Workers KV and R2 edit, Account Settings read, and Workers Routes edit on the selected zone. It does **not** grant DNS edit — the domain attach in Task 6 is done by hand precisely so the token never needs it.
+The template grants Workers Scripts edit, Workers KV and R2 edit, Account Settings read, and Workers Routes edit on the selected zone. It does not grant DNS edit, which this plan never needs — the custom domain is already attached.
 
 - [ ] **Step 3: Copy the token immediately**
 
-Cloudflare shows the token **once**. Copy it now. If you lose it, delete the token and create a new one — it cannot be retrieved.
+Cloudflare shows it **once**. If you lose it, delete the token and create a new one; it cannot be retrieved.
 
 - [ ] **Step 4: Add both secrets to GitHub**
 
-<https://github.com/ar1sfr/personal-web> → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**. Add exactly these two names — the workflow references them verbatim and a typo produces a confusing "authentication error" rather than "secret not found":
+<https://github.com/ar1sfr/personal-web> → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**. Exactly these names — the workflow references them verbatim, and a typo surfaces as an authentication error rather than "secret not found":
 
 | Name | Value |
 |---|---|
@@ -389,115 +400,85 @@ Cloudflare shows the token **once**. Copy it now. If you lose it, delete the tok
 
 - [ ] **Step 5: Confirm**
 
-The Actions secrets page should list both names. Values are write-only and will show as hidden — that is correct, not an error.
+The Actions secrets page lists both names. Values show as hidden — that is correct.
 
 ---
 
-### Task 5: First deploy and smoke test on `workers.dev`
+### Task 5: [OWNER] Disconnect Cloudflare's Git integration
 
-This deliberately happens **before** any DNS change. If something is wrong with the config, it is wrong on a throwaway URL rather than on the live domain.
+An agent cannot do this. Do it **after** Task 4 and **before** Task 6, so there is never a moment with two things deploying the same Worker.
 
-**Files:** none — this task merges and observes.
+Why: Cloudflare Workers Builds runs the build command and nothing else. It has no view of the tests, the HTML verification, the link check, or the Lighthouse budgets. Leaving it connected alongside GitHub Actions means two builds race on every push, and the loser's output can overwrite the winner's.
+
+- [ ] **Step 1: Find the build settings**
+
+<https://dash.cloudflare.com> → **Workers & Pages** → **personal-web** → **Settings** → **Build**.
+
+- [ ] **Step 2: Disconnect the repository**
+
+Choose **Disconnect** (or **Manage** → disconnect) for the connected GitHub repository.
+
+This does **not** delete the Worker, its current deployment, or its custom domain. The site keeps serving. Only automatic building from Cloudflare's side stops.
+
+- [ ] **Step 3: Confirm the site is still up**
+
+Run: `curl -sI https://arisfathur.my.id | head -1`
+Expected: `200`. Disconnecting a build pipeline does not touch what is deployed. If this is anything other than 200, stop and report before merging anything.
+
+---
+
+### Task 6: Merge and hand deploys to Actions
 
 **Interfaces:**
-- Consumes: Tasks 1–4.
-- Produces: a live Worker at `personal-website.<subdomain>.workers.dev`, and the Worker name Task 6 attaches a domain to.
+- Consumes: Tasks 1–5.
+- Produces: a deploy performed by GitHub Actions.
 
-- [ ] **Step 1: Push the branch and open a pull request**
+`gh` is not installed, so these steps use plain `git` and the GitHub web UI. Installing it (`brew install gh`) is optional and changes nothing about the outcome.
+
+- [ ] **Step 1: Push the branch**
 
 ```bash
 git push -u origin deploy/cloudflare-workers
-gh pr create --title "Deploy to Cloudflare Workers" --body "Implements docs/superpowers/specs/2026-08-01-cloudflare-deployment-design.md"
 ```
 
-- [ ] **Step 2: Confirm the pull request runs `verify` and does NOT deploy**
+- [ ] **Step 2: Open a pull request and confirm it does NOT deploy**
 
-Run: `gh pr checks --watch`
-Expected: `verify` runs and passes. **`deploy` does not appear or is skipped.** If `deploy` runs on a pull request, the `if:` condition from Task 2 Step 2 is wrong — fix it before merging.
+Open the pull request from the link `git push` prints, then watch the checks at <https://github.com/ar1sfr/personal-web/actions>.
 
-- [ ] **Step 3: Merge to `main`**
+Expected: `verify` runs and passes. **`deploy` does not run.** If `deploy` runs on a pull request, the `if:` condition from Task 2 Step 2 is wrong — fix it before merging.
+
+- [ ] **Step 3: Merge**
+
+Squash-merge the pull request in the web UI, then locally:
 
 ```bash
-gh pr merge --squash --delete-branch
+git checkout main && git pull --ff-only
 ```
 
 - [ ] **Step 4: Watch the deploy**
 
-Run: `gh run watch`
-Expected: `verify` passes, then `deploy` runs and succeeds. The Wrangler output prints the deployed URL.
+<https://github.com/ar1sfr/personal-web/actions> — the push to `main` runs `verify`, then `deploy`.
 
-- [ ] **Step 5: Record the workers.dev URL**
+Expected: both succeed, and the `Deploy to Cloudflare Workers` step's log ends with Wrangler reporting the uploaded version.
 
-From the deploy log, note the `https://personal-website.<subdomain>.workers.dev` URL.
+- [ ] **Step 5: Confirm the deploy came from Actions**
 
-- [ ] **Step 6: Smoke test the Worker before touching DNS**
-
-Replace `<url>` with the workers.dev URL:
-
-```bash
-curl -sI <url>/ | head -1
-curl -sI <url>/experience | head -1
-curl -sI <url>/experience/ | head -1
-curl -sI <url>/no-such-page | head -1
-curl -s <url>/robots.txt | head -3
-```
-
-Expected, in order: `200`, `200`, a `3xx` redirect to `/experience`, `404`, and the robots content. If the trailing-slash redirect goes the wrong way, `html_handling` is wrong — fix it before the cutover, not after.
+Run: `npx wrangler deployments list`
+Expected: the most recent deployment is minutes old. Cloudflare records the deploy source; the newest entry should no longer be attributed to a Cloudflare-side build.
 
 ---
 
-### Task 6: **[OWNER]** DNS cutover
+### Task 7: [OWNER] Fix `www`
 
-An agent cannot do this. Order matters: step 2 fails while step 1's record exists.
+An agent cannot do this. It is independent of Tasks 1–6 and can be done at any point.
 
-**Files:** none.
+`www.arisfathur.my.id` currently returns `522`: it is a proxied `CNAME` to the apex, so Cloudflare accepts the request and then finds no origin behind it.
 
-**Interfaces:**
-- Consumes: the Worker named `personal-website` from Task 5.
-- Produces: `arisfathur.my.id` serving the site; `www` redirecting to it.
+**Do not delete the CNAME, and do not add an `AAAA` record.** A Redirect Rule fires on any proxied hostname in the zone, and the CNAME already provides one. The `100::` discard-address pattern is for hostnames that have no record at all; this one does.
 
-- [ ] **Step 1: Delete the two placeholder web records**
+- [ ] **Step 1: Create the redirect rule**
 
-<https://dash.cloudflare.com> → `arisfathur.my.id` → **DNS** → **Records**.
-
-Delete the record for `arisfathur.my.id` (shown as `@` or the bare domain) and the record for `www`. Both resolve to a cPanel host serving nothing but cPanel's default placeholder page.
-
-**Read the Type column; do not assume `A`.** Confirmed on 2026-08-01: `www` is a proxied `CNAME`. Public `dig` output shows `A` records for both names because Cloudflare flattens proxied CNAMEs at the edge — the flattened view is not what the dashboard holds, and the apex may be a CNAME as well.
-
-This matters beyond bookkeeping: a CNAME cannot coexist with any other record type for the same name, so leaving the `www` CNAME in place makes step 3 fail with *"A CNAME record with that host already exists."*
-
-**Do not delete the `MX` record or anything else mail-related.** Before each delete, confirm the Type column does not read `MX`.
-
-- [ ] **Step 2: Attach the custom domain**
-
-**Workers & Pages** → **personal-website** → **Settings** → **Domains & Routes** → **Add** → **Custom domain**.
-
-Enter `arisfathur.my.id` → **Add domain**.
-
-Cloudflare creates and manages the DNS record itself. If it refuses with a conflict error, an `A` record from step 1 still exists.
-
-Certificate issuance takes a minute or two. A brief 5xx or certificate warning in that window is expected, not a failure.
-
-- [ ] **Step 3: Add the `www` placeholder record**
-
-**DNS** → **Records** → **Add record**:
-
-| Field | Value |
-|---|---|
-| Type | `AAAA` |
-| Name | `www` |
-| IPv6 address | `100::` |
-| Proxy status | **Proxied** (orange cloud) |
-
-`100::` is the IPv6 discard address from RFC 6666. Because the record is proxied, Cloudflare answers the request at the edge and nothing is ever sent to that address. The record exists only so there is something for the redirect rule in step 4 to attach to.
-
-Proxied is not optional here. Grey-clouded, the request would be sent to a black hole and time out.
-
-If Save stays greyed out, the IPv6 address field is empty — it is required. If Save is rejected with *"A CNAME record with that host already exists"*, the `www` CNAME from step 1 is still present; delete it and retry.
-
-- [ ] **Step 4: Add the redirect rule**
-
-**Rules** → **Redirect Rules** → **Create rule**.
+<https://dash.cloudflare.com> → `arisfathur.my.id` → **Rules** → **Redirect Rules** → **Create rule**.
 
 | Field | Value |
 |---|---|
@@ -511,27 +492,19 @@ If Save stays greyed out, the IPv6 address field is empty — it is required. If
 
 **Deploy**.
 
-301 rather than 302: a permanent redirect passes ranking signals to the apex, which is the entire point. Preserving the path means `www.arisfathur.my.id/experience` lands on `/experience`, not the homepage.
+301 rather than 302: a permanent redirect passes ranking signals to the apex, which is the point. Preserving the path means `www.arisfathur.my.id/experience` lands on `/experience` rather than the homepage.
 
-- [ ] **Step 5: Tell the agent to run the verification**
-
-Hand back for Task 7.
+- [ ] **Step 2: Hand back for verification**
 
 ---
 
-### Task 7: Verify the live domain
-
-**Files:** none.
-
-**Interfaces:**
-- Consumes: Tasks 5 and 6.
-- Produces: a pass/fail record against the spec's §7 checklist.
+### Task 8: Verify the live domain
 
 - [ ] **Step 1: Run the full checklist**
 
 ```bash
 echo "--- apex status ---";      curl -sI https://arisfathur.my.id | head -1
-echo "--- apex body ---";        curl -s https://arisfathur.my.id | head -c 300
+echo "--- apex title ---";       curl -s https://arisfathur.my.id | grep -o '<title>[^<]*</title>'
 echo "--- www redirect ---";     curl -sI https://www.arisfathur.my.id | grep -iE '^(HTTP|location)'
 echo "--- www path kept ---";    curl -sI https://www.arisfathur.my.id/experience | grep -i '^location'
 echo "--- /experience ---";      curl -sI https://arisfathur.my.id/experience | head -1
@@ -539,7 +512,8 @@ echo "--- /experience/ ---";     curl -sI https://arisfathur.my.id/experience/ |
 echo "--- 404 status ---";       curl -sI https://arisfathur.my.id/no-such-page | head -1
 echo "--- sitemap ---";          curl -s https://arisfathur.my.id/sitemap-index.xml | head -c 200
 echo "--- robots ---";           curl -s https://arisfathur.my.id/robots.txt
-echo "--- mail unchanged ---";   dig +short MX arisfathur.my.id
+echo "--- tunnels alive ---";    dig +short ai.arisfathur.my.id | head -2
+echo "--- mail record ---";      dig +short MX arisfathur.my.id
 ```
 
 Expected:
@@ -547,7 +521,7 @@ Expected:
 | Check | Expected |
 |---|---|
 | apex status | `200` |
-| apex body | the real site's HTML — **not** `defaultwebpage.cgi` |
+| apex title | `<title>Aris Fathur Rahman — Software Engineer</title>` |
 | www redirect | `301` with `location: https://arisfathur.my.id/` |
 | www path kept | `location: https://arisfathur.my.id/experience` |
 | `/experience` | `200` |
@@ -555,28 +529,35 @@ Expected:
 | 404 status | `404` |
 | sitemap | valid sitemap XML |
 | robots | the expected robots content |
-| mail unchanged | `0 _dc-mx.f524fa3fb996.arisfathur.my.id.` — identical to before |
+| tunnels alive | resolves — confirms nothing collateral was broken |
+| mail record | `0 _dc-mx.f524fa3fb996.arisfathur.my.id.` — unchanged, still broken, still out of scope |
 
 - [ ] **Step 2: Report actual output, not a summary**
 
-Paste the real command output. If any row disagrees with the table, the task is not complete — say which one and stop rather than reporting success.
-
-DNS and certificate propagation can take a few minutes. A failure within the first five minutes after Task 6 is worth one retry before treating it as real.
+Paste the real command output. If any row disagrees, say which and stop rather than reporting success. Allow a few minutes for rule propagation before treating a `www` failure as real.
 
 ---
 
-### Task 8: Close the duplicate origin and submit the sitemap
+### Task 9: Close the duplicate origin and submit the sitemap
 
 **Files:**
 - Modify: `wrangler.jsonc` (add `"workers_dev": false`)
 
-**Interfaces:**
-- Consumes: a verified live domain from Task 7.
-- Produces: the final deployed state.
+Do this only after Task 8 passes.
 
-Do this **only after Task 7 passes.** Disabling the workers.dev URL before the custom domain works removes your fallback.
+- [ ] **Step 1: Check whether a workers.dev URL is serving the site**
 
-- [ ] **Step 1: Disable the workers.dev route**
+Run: `npx wrangler deployments list`
+
+The Worker's `workers.dev` URL, if enabled, is `personal-web.<subdomain>.workers.dev`. Find `<subdomain>` under Workers & Pages → your account → the workers.dev subdomain shown in the sidebar, then:
+
+```bash
+curl -sI https://personal-web.<subdomain>.workers.dev/ | head -1
+```
+
+If it returns `200`, continue. If it does not resolve, workers.dev is already off — skip to Step 5.
+
+- [ ] **Step 2: Disable the workers.dev route**
 
 Add to `wrangler.jsonc`, as a sibling of `"name"`:
 
@@ -588,38 +569,36 @@ Add to `wrangler.jsonc`, as a sibling of `"name"`:
   "workers_dev": false,
 ```
 
-- [ ] **Step 2: Run the tests**
+- [ ] **Step 3: Run the tests**
 
 Run: `npm test`
 Expected: PASS. `tests/deploy.test.ts` ignores full-line comments, so the added block does not break parsing.
 
-- [ ] **Step 3: Commit and push**
+- [ ] **Step 4: Commit, push, and confirm**
 
 ```bash
 git add wrangler.jsonc
-git commit -m "chore: disable the workers.dev URL now the domain is live
+git commit -m "chore: disable the workers.dev URL
 
 An identical copy of the site on workers.dev is a second indexable
-origin, which is the same duplicate-content problem the www redirect
-solves."
+origin, the same duplicate-content problem the www redirect solves."
 git push
 ```
 
-- [ ] **Step 4: Confirm the deploy and that workers.dev is gone**
+Then confirm at <https://github.com/ar1sfr/personal-web/actions> that the deploy succeeded, and:
 
 ```bash
-gh run watch
-curl -sI https://personal-website.<subdomain>.workers.dev/ | head -1
+curl -sI https://personal-web.<subdomain>.workers.dev/ | head -1
 curl -sI https://arisfathur.my.id | head -1
 ```
 
-Expected: the deploy succeeds, the workers.dev URL no longer serves the site, and the apex still returns `200`.
+Expected: workers.dev no longer serves the site; the apex still returns `200`.
 
 - [ ] **Step 5: [OWNER] Submit to Google Search Console**
 
 <https://search.google.com/search-console> → **Add property** → **Domain** → `arisfathur.my.id`.
 
-Verification is a `TXT` record: Cloudflare → `arisfathur.my.id` → DNS → Records → Add record → type `TXT`, name `@`, content = the string Google gives you. Then **Verify** in Search Console.
+Verification is a `TXT` record: Cloudflare → DNS → Records → Add record → type `TXT`, name `@`, content = the string Google provides. Then **Verify**.
 
 Once verified: **Sitemaps** → submit `sitemap-index.xml`.
 
@@ -629,10 +608,14 @@ This is the step the portfolio spec calls "required, not optional". A correct si
 
 ## Rollback
 
-If a deploy breaks production at any point after Task 5:
+If a deploy breaks production:
 
 ```bash
 npx wrangler rollback
 ```
 
-Or Workers & Pages → `personal-website` → **Deployments** → pick the last good version → **Rollback**. Every deploy is versioned automatically; there is nothing to enable.
+Or Workers & Pages → `personal-web` → **Deployments** → last good version → **Rollback**. Every deploy is versioned automatically.
+
+## Deliberately not fixed here
+
+The broken `MX` record, the meaningless `mail` and `ftp` CNAMEs, and the stale `cloudhost.id` `NS` records. Each is a real problem and none of them is this deployment's problem. Mail in particular cannot work while the `MX` target is a proxied hostname — worth its own task.

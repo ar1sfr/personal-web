@@ -44,20 +44,40 @@ Established by inspection on 2026-08-01, not assumed:
   does not deploy.
 - **DNS:** the zone is already delegated to Cloudflare nameservers
   (`dorthy`/`kip.ns.cloudflare.com`).
-- **Current web records:** apex and `www` are proxied `A` records pointing at a
-  cPanel host that serves only cPanel's `defaultwebpage.cgi` placeholder. There
-  is no live site to preserve.
-- **Mail:** an `MX` record exists for cPanel-managed mail. Out of scope and not
-  to be touched.
+**Corrected 2026-08-01, after reading the actual DNS table.** The first draft
+of this section was written from `dig` output, which shows Cloudflare's
+*flattened* view of proxied records rather than what the zone contains. It
+described `A` records to a cPanel host and no live site. Both were wrong. What
+is actually true:
 
-The nameserver work is therefore already done. What remains is a deploy
-pipeline and a records cutover.
+- **The site is already live.** The apex returns 200 and serves the real Astro
+  build. The custom domain is attached to a Worker named **`personal-web`**,
+  visible in DNS as a locked `Worker` record.
+- **Deployment is Cloudflare's Git integration.** `origin/main` contains no
+  Cloudflare config of any kind, so the build settings exist only in the
+  dashboard — unreviewable, and outside version control.
+- **`www` is broken.** It is a proxied `CNAME` to the apex with no origin
+  behind it, and returns `522`.
+- **Mail is broken.** The `MX` record targets the apex, which is proxied and
+  serves a Worker, so nothing there answers SMTP. Cloudflare flags it in the
+  dashboard. `mail` and `ftp` are proxied CNAMEs to the apex and are equally
+  inert. Out of scope, but "untouched" does not mean "working."
+- **Unrelated infrastructure:** `ai`, `pve`, `ssh`, and `irgsh` are Cloudflare
+  Tunnels to a homelab. Never touched.
+- **Stale records:** two `NS` entries pointing at `bromo`/`rinjani.cloudhost.id`,
+  left over from the previous DNS host. Inert; cleanup is out of scope.
+
+The nameserver work and the domain attach are therefore already done. What
+remains is putting the deploy behind the CI gate, moving its config into the
+repository, and fixing `www`.
 
 ## 3. Decisions
 
 | Decision | Choice | Rationale |
 |---|---|---|
 | Platform | Cloudflare Workers Static Assets | Cloudflare's recommended target for new projects; Pages receives no new features. Choosing it now avoids a migration later. |
+| Worker name | `personal-web` | Fixed by reality, not chosen: the custom domain is already attached to a Worker of that name. Deploying under any other name creates a second Worker and leaves the live site on the first. |
+| Cloudflare Git integration | Disconnected | It runs the build command and nothing else, so it has no view of the tests, HTML verification, link check, or Lighthouse budgets — the exact gap this design exists to close. Left connected alongside Actions, two builds race on every push and the loser can overwrite the winner. |
 | Worker script | None (`main` omitted) | The site is fully static. A script would run JavaScript per request to serve files Cloudflare can serve directly. |
 | Build location | GitHub Actions | Cloudflare's Git integration runs only the build command, so a commit failing tests or Lighthouse budgets would still go live. Deploying from Actions makes the existing CI gate real. |
 | Deployed artifact | The `dist/` uploaded by the `verify` job | Deploying the exact bytes CI validated removes build drift between the gate and production, and avoids a second build. |
@@ -110,21 +130,22 @@ budget — blocks the deploy.
 **Dependency:** `wrangler` pinned in `devDependencies` so local and CI runs
 use the same version.
 
-## 5. DNS cutover
+## 5. DNS work
 
-Order matters — step 3 fails while step 1's records exist.
+Reduced to a single change by the corrected starting state in §2. The apex is
+already attached; there is nothing to cut over.
 
-1. Delete the proxied `A` records for the apex and for `www`. Both point at the
-   empty cPanel host.
-2. Confirm the `MX` record and all mail-related records are untouched.
-3. Worker → Settings → Domains & Routes → add custom domain
-   `arisfathur.my.id`. Cloudflare creates and manages the record itself.
-4. Add a proxied `AAAA` record: `www` → `100::`.
-5. Add a Redirect Rule: hostname equals `www.arisfathur.my.id` → 301 to
-   `https://arisfathur.my.id` preserving path and query.
+**Add one Redirect Rule:** hostname equals `www.arisfathur.my.id` → 301 to
+`https://arisfathur.my.id`, preserving path and query.
 
-**Consequence to state plainly:** after step 3 the cPanel hosting no longer
-serves the website. If mail runs through that account, it continues to.
+**No records are created or deleted.** An earlier draft called for deleting the
+`www` `CNAME` and replacing it with a proxied `AAAA` to `100::`. That pattern
+exists for hostnames with no record at all — a Redirect Rule fires on any
+proxied hostname in the zone, and the existing `CNAME` already provides one.
+Deleting and recreating it would be churn with no effect on the outcome.
+
+This also fixes the `522` on `www`: the rule answers at the edge, so Cloudflare
+stops looking for the origin that isn't there.
 
 ## 6. Failure handling
 
