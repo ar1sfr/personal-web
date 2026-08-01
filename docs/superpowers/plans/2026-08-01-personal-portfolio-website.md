@@ -1206,7 +1206,7 @@ Expected: PASS — 15 tests.
 - [ ] **Step 5: Run the whole suite**
 
 Run: `npm test`
-Expected: PASS — 45 tests across 6 files.
+Expected: PASS — 55 tests across 6 files.
 
 - [ ] **Step 6: Commit**
 
@@ -1245,7 +1245,7 @@ cp node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2 p
 - [ ] **Step 2: Verify the font file landed and is a reasonable size**
 
 Run: `ls -lh public/fonts/inter-latin-wght-normal.woff2`
-Expected: the file exists, roughly 20–40 KB. A file of 0 bytes means the copy failed.
+Expected: the file exists, roughly 48 KB. A file of 0 bytes means the copy failed.
 
 - [ ] **Step 3: Write the global stylesheet**
 
