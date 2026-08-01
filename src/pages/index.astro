@@ -13,9 +13,11 @@ const experience = (await getCollection('experience')).sort(
   (a, b) => a.data.order - b.data.order,
 );
 
-const featured = (await getCollection('projects'))
-  .filter((project) => project.data.featured)
-  .sort((a, b) => a.data.order - b.data.order);
+const featured = site.features.projects
+  ? (await getCollection('projects'))
+      .filter((project) => project.data.featured)
+      .sort((a, b) => a.data.order - b.data.order)
+  : [];
 ---
 
 <BaseLayout

@@ -5,7 +5,7 @@ import { site } from '../data/site';
 
 <BaseLayout
   title={`Page not found — ${site.name}`}
-  description="That page doesn't exist. Links back to the homepage, the blog, and the projects index."
+  description="That page doesn't exist. Links back to the homepage, the work history, and the blog so you can pick up the thread."
   pathname="/404"
 >
   <div class="prose">
@@ -13,8 +13,9 @@ import { site } from '../data/site';
     <p>That page doesn't exist — it may have moved or never existed.</p>
     <ul>
       <li><a href="/">Homepage</a></li>
+      <li><a href="/experience">Experience</a></li>
       <li><a href="/blog">Blog</a></li>
-      <li><a href="/projects">Projects</a></li>
+      {site.features.projects && <li><a href="/projects">Projects</a></li>}
     </ul>
   </div>
 </BaseLayout>

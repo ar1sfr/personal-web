@@ -27,6 +27,20 @@ export const site = {
   basedIn: 'Indonesia',
   workingIn: 'Dubai',
 
+  // Section toggles. `projects` is off while the portfolio pieces are still
+  // being written — an empty Projects page is worse than none, and a thin
+  // page in the sitemap is an SEO liability.
+  //
+  // To turn projects back on:
+  //   1. set `projects: true` below
+  //   2. rename `src/pages/_projects/` back to `src/pages/projects/`
+  //   3. add these back to lighthouserc.json's `url` list:
+  //      "/projects/", "/projects/<your-first-project-slug>/"
+  // Nothing else needs touching — the nav and homepage read this flag.
+  features: {
+    projects: false,
+  },
+
   // TODO(owner): replace with your real contact address
   email: 'fathur.fathur7@gmail.com',
 

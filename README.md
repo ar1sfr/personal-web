@@ -57,6 +57,24 @@ search-result snippet and the `Person` structured-data description, and it
 must be 50–160 characters — the same floor the build enforces on every other
 description, and the tests fail below it.
 
+## Projects section (currently hidden)
+
+`/projects` is switched off while the portfolio pieces are still being
+written — an empty index page reads worse than none, and a thin page in the
+sitemap works against you. The routes do not build, so nothing is
+crawlable, and no page links to them.
+
+To turn it back on:
+
+1. Set `features.projects: true` in `src/data/site.ts`
+2. Rename `src/pages/_projects/` back to `src/pages/projects/` — Astro
+   ignores any directory in `src/pages` whose name starts with `_`
+3. Add your project URLs back to `lighthouserc.json`'s `url` list
+
+The nav, the homepage section, and the 404 page's recovery links all read
+that one flag, so they come back on their own. Your project content in
+`src/content/projects/` was never touched.
+
 **If you delete the example post or the example project, update
 `lighthouserc.json`.** Its `url` list names them explicitly
 (`/blog/handling-retries-in-go/` and
