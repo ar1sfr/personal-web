@@ -1,0 +1,39 @@
+---
+import { formatDate, toISODate } from '../lib/date';
+
+interface Props {
+  company: string;
+  role: string;
+  location: string;
+  startDate: Date;
+  endDate?: Date;
+  tech: readonly string[];
+}
+
+const { company, role, location, startDate, endDate, tech } = Astro.props;
+---
+
+<article class="role">
+  <header>
+    <h3>{role} · {company}</h3>
+    <p class="muted">
+      <time datetime={toISODate(startDate)}>{formatDate(startDate)}</time>
+      {' – '}
+      {endDate
+        ? <time datetime={toISODate(endDate)}>{formatDate(endDate)}</time>
+        : <span>Present</span>}
+      {' · '}{location}
+    </p>
+  </header>
+
+  <div class="body"><slot /></div>
+
+  {tech.length > 0 && <p class="muted tech">{tech.join(' · ')}</p>}
+</article>
+
+<style>
+  .role { margin-bottom: var(--space-8); }
+  h3 { margin-bottom: var(--space-1); }
+  .body :global(ul) { padding-left: var(--space-6); }
+  .tech { margin-top: var(--space-2); }
+</style>

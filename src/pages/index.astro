@@ -1,7 +1,25 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ExperienceItem from '../components/ExperienceItem.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import SkillGroup from '../components/SkillGroup.astro';
 import { site } from '../data/site';
+import { skillGroups } from '../data/skills';
 import { personSchema } from '../lib/jsonld';
+import { render } from 'astro:content';
+
+const experience = (await getCollection('experience')).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+const rendered = await Promise.all(
+  experience.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+);
+
+const featured = (await getCollection('projects'))
+  .filter((project) => project.data.featured)
+  .sort((a, b) => a.data.order - b.data.order);
 ---
 
 <BaseLayout
@@ -10,5 +28,78 @@ import { personSchema } from '../lib/jsonld';
   pathname="/"
   jsonLd={[personSchema()]}
 >
-  <h1>{site.tagline}</h1>
+  <section class="intro prose">
+    <h1>{site.tagline}</h1>
+    <p>
+      I'm {site.name}, a {site.jobTitle.toLowerCase()} based in Indonesia.
+      {/* TODO(owner): replace this paragraph with two or three sentences in
+          your own voice — what you build, what you care about, what you're
+          looking for. */}
+    </p>
+  </section>
+
+  <section aria-labelledby="skills">
+    <h2 id="skills">Skills</h2>
+    <div class="skills">
+      {skillGroups.map((group) => <SkillGroup name={group.name} items={group.items} />)}
+    </div>
+  </section>
+
+  <section aria-labelledby="experience">
+    <h2 id="experience">Experience</h2>
+    {rendered.map(({ entry, Content }) => (
+      <ExperienceItem
+        company={entry.data.company}
+        role={entry.data.role}
+        location={entry.data.location}
+        startDate={entry.data.startDate}
+        endDate={entry.data.endDate}
+        tech={entry.data.tech}
+      >
+        <Content />
+      </ExperienceItem>
+    ))}
+  </section>
+
+  {featured.length > 0 && (
+    <section aria-labelledby="projects">
+      <h2 id="projects">Selected projects</h2>
+      <div class="cards">
+        {featured.map((project) => (
+          <ProjectCard
+            title={project.data.title}
+            description={project.data.description}
+            href={`/projects/${project.id}`}
+            stack={project.data.stack}
+            repoUrl={project.data.repoUrl}
+            liveUrl={project.data.liveUrl}
+          />
+        ))}
+      </div>
+      <p><a href="/projects">All projects</a></p>
+    </section>
+  )}
+
+  <section aria-labelledby="contact">
+    <h2 id="contact">Get in touch</h2>
+    <p>
+      The fastest way to reach me is <a href={`mailto:${site.email}`}>email</a>.
+      More ways to get in touch are on the <a href="/contact">contact page</a>.
+    </p>
+  </section>
 </BaseLayout>
+
+<style>
+  section { margin-block: var(--space-16); }
+  .intro { margin-top: var(--space-12); }
+  .skills {
+    display: grid;
+    gap: var(--space-6);
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+  .cards {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+</style>

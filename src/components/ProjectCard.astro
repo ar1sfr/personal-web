@@ -1,0 +1,39 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  href: string;
+  stack: readonly string[];
+  repoUrl?: string;
+  liveUrl?: string;
+}
+
+const { title, description, href, stack, repoUrl, liveUrl } = Astro.props;
+---
+
+<article class="card">
+  <h3><a href={href}>{title}</a></h3>
+  <p>{description}</p>
+  <p class="muted">{stack.join(' · ')}</p>
+  {(repoUrl || liveUrl) && (
+    <p class="links">
+      {repoUrl && <a href={repoUrl} rel="noopener">Repository</a>}
+      {liveUrl && <a href={liveUrl} rel="noopener">Live</a>}
+    </p>
+  )}
+</article>
+
+<style>
+  .card {
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: var(--space-6);
+    background: var(--color-surface);
+    transition: border-color 150ms ease;
+  }
+  .card:hover { border-color: var(--color-accent); }
+  h3 { margin-bottom: var(--space-2); }
+  h3 a { text-decoration: none; }
+  p { margin-bottom: var(--space-2); }
+  .links { display: flex; gap: var(--space-4); font-size: var(--fs-sm); margin-bottom: 0; }
+</style>
