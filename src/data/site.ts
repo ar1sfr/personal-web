@@ -46,8 +46,8 @@ export const site = {
 
   social: {
     // TODO(owner): replace with your real profile URLs
-    github: 'https://github.com/arisfathur',
-    linkedin: 'https://www.linkedin.com/in/arisfathur',
+    github: 'https://github.com/ar1sfr',
+    linkedin: 'https://www.linkedin.com/in/arisfathurrahman/',
   },
 
   // TODO(owner): technologies you want associated with your name in search.

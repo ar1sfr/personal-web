@@ -10,9 +10,27 @@ interface Props {
   tech: readonly string[];
   /** One-line version for the homepage. Omit to render the full body. */
   summary?: string;
+  /**
+   * The homepage nests these under an <h2>Experience</h2>, so h3 is correct
+   * there. /experience puts them directly under its <h1>, where h3 would
+   * skip a level — Lighthouse flags that and screen-reader users navigating
+   * by heading lose the structure.
+   */
+  headingLevel?: 'h2' | 'h3';
 }
 
-const { company, role, location, startDate, endDate, tech, summary } = Astro.props;
+const {
+  company,
+  role,
+  location,
+  startDate,
+  endDate,
+  tech,
+  summary,
+  headingLevel = 'h3',
+} = Astro.props;
+
+const Heading = headingLevel;
 
 // The homepage passes a summary and no children; /experience passes the
 // rendered Markdown body and no summary.
@@ -43,7 +61,7 @@ const railFormat = (date: Date) =>
   </div>
 
   <div class="content">
-    <h3>{role} · {company}</h3>
+    <Heading>{role} · {company}</Heading>
     {summary && <p class="summary">{summary}</p>}
     {hasBody && <div class="body"><slot /></div>}
     {tech.length > 0 && <p class="tech mono">{tech.join(' · ')}</p>}
@@ -83,7 +101,14 @@ const railFormat = (date: Date) =>
 
   .location { margin-top: var(--space-1); }
 
-  h3 { margin-bottom: var(--space-2); }
+  /* Both levels are styled: Astro compiles scoped styles to tag-qualified
+     attribute selectors, so an h3-only rule silently stops applying when
+     the heading renders as h2. */
+  h2,
+  h3 {
+    font-size: var(--fs-lg);
+    margin-bottom: var(--space-2);
+  }
   .summary { margin-bottom: 0; }
   .body :global(ul) { padding-left: var(--space-6); margin: 0; }
   .body :global(li) { margin-bottom: var(--space-2); }
