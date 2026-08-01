@@ -15,7 +15,7 @@
 Every task's requirements implicitly include this section. Values are copied verbatim from the spec.
 
 - **Domain:** `arisfathur.my.id`. Site URL `https://arisfathur.my.id`. Apex is canonical; `www` redirects to apex.
-- **Zero client-side JavaScript on every page.** Enforced in CI by `scripts/verify-html.mjs` (Task 8), which fails on any `<script>` tag that is not `type="application/ld+json"`.
+- **Zero client-side JavaScript on every page.** Enforced in CI by `scripts/verify-html.mjs` (Task 9), which fails on any `<script>` tag that is not `type="application/ld+json"`.
 - **No UI framework.** No React, Vue, or Svelte integration. Astro components only.
 - **Plain CSS with custom properties.** No Tailwind, no CSS framework, no preprocessor.
 - **Light theme only.** No dark mode, no `prefers-color-scheme` block, no theme toggle.
@@ -1185,7 +1185,7 @@ git commit -m "feat: add Person, BlogPosting and BreadcrumbList builders"
 
 **Interfaces:**
 - Consumes: nothing
-- Produces: CSS custom properties consumed by every component, and the font file path `/fonts/inter-latin-wght-normal.woff2` that Task 8 preloads.
+- Produces: CSS custom properties consumed by every component, and the font file path `/fonts/inter-latin-wght-normal.woff2` that Task 9 preloads.
 
 - [ ] **Step 1: Copy the Inter variable font into public/**
 
@@ -1350,16 +1350,114 @@ git commit -m "feat: add design tokens, base styles and self-hosted Inter"
 
 ---
 
-### Task 8: Base layout, SEO component, header, footer, and HTML verification
+### Task 8: robots.txt, favicon, and default OG image
+
+**Files:**
+- Create: `public/robots.txt`, `public/favicon.svg`
+- Create: `scripts/make-og.mjs`, generating `public/og-default.png`
+- Modify: `.gitignore`
+
+**Interfaces:**
+- Consumes: `sharp` (already a transitive Astro dependency; installed explicitly here)
+- Produces: `/robots.txt`, `/favicon.svg`, `/og-default.png`. This task runs before the layout deliberately: Task 9 references `/favicon.svg` and `/og-default.png`, so creating them first means no intermediate build ever points at a missing file.
+
+- [ ] **Step 1: Write robots.txt**
+
+Create `public/robots.txt`, with the sitemap URL exactly as the spec specifies:
+
+```
+User-agent: *
+Allow: /
+
+Sitemap: https://arisfathur.my.id/sitemap-index.xml
+```
+
+- [ ] **Step 2: Write the favicon**
+
+Create `public/favicon.svg` — the owner's initials on the accent color, no external assets:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AFR">
+  <rect width="64" height="64" rx="12" fill="#2563eb"/>
+  <text x="32" y="42" font-family="system-ui, sans-serif" font-size="26"
+        font-weight="650" fill="#ffffff" text-anchor="middle">AFR</text>
+</svg>
+```
+
+- [ ] **Step 3: Install sharp explicitly**
+
+```bash
+npm install -D sharp
+```
+
+- [ ] **Step 4: Write the OG image generator**
+
+Create `scripts/make-og.mjs`. It draws shapes only — no text — because SVG text rendering depends on the fonts available to the rasteriser, which varies by machine and would make the output non-reproducible:
+
+```js
+#!/usr/bin/env node
+import sharp from 'sharp';
+
+const WIDTH = 1200;
+const HEIGHT = 630;
+
+const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="#fcfcfc"/>
+  <rect x="0" y="0" width="${WIDTH}" height="14" fill="#2563eb"/>
+  <rect x="96" y="240" width="420" height="26" rx="13" fill="#18181b"/>
+  <rect x="96" y="300" width="620" height="16" rx="8" fill="#52525b"/>
+  <rect x="96" y="336" width="500" height="16" rx="8" fill="#e4e4e7"/>
+  <circle cx="1010" cy="300" r="120" fill="none" stroke="#2563eb" stroke-width="14"/>
+</svg>`;
+
+await sharp(Buffer.from(svg)).png().toFile('public/og-default.png');
+console.log(`make-og: wrote public/og-default.png (${WIDTH}x${HEIGHT})`);
+```
+
+- [ ] **Step 5: Generate the image and verify its dimensions**
+
+```bash
+npm run og
+node -e "import('sharp').then(async ({default:s})=>{const m=await s('public/og-default.png').metadata();console.log(m.width+'x'+m.height)})"
+```
+
+Expected: `make-og: wrote public/og-default.png (1200x630)` then `1200x630`. Facebook, LinkedIn, and Slack all expect 1200×630.
+
+- [ ] **Step 6: Commit the generated image**
+
+The image is committed rather than generated at build time so Cloudflare Pages does not need `sharp` available for a non-essential step. Confirm `.gitignore` does not exclude it:
+
+```bash
+git check-ignore public/og-default.png && echo "PROBLEM: ignored" || echo "OK: tracked"
+```
+
+Expected: `OK: tracked`
+
+- [ ] **Step 7: Build and verify the OG image is served**
+
+Run: `npm run build && ls dist/og-default.png dist/robots.txt dist/favicon.svg`
+Expected: all three exist in `dist/`.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add public/robots.txt public/favicon.svg public/og-default.png scripts/make-og.mjs package.json package-lock.json
+git commit -m "feat: add robots.txt, favicon and default OG image"
+```
+
+---
+
+### Task 9: Base layout, SEO component, header, footer, and HTML verification
 
 **Files:**
 - Create: `src/components/Seo.astro`, `src/components/Header.astro`, `src/components/Footer.astro`
 - Create: `src/layouts/BaseLayout.astro`
-- Create: `src/pages/index.astro` (temporary smoke page, replaced in Task 9)
+- Create: `src/pages/index.astro` (temporary smoke page, replaced in Task 10)
 - Create: `scripts/verify-html.mjs`
 
 **Interfaces:**
-- Consumes: `site` (Task 1), `canonicalUrl` (Task 2), `personSchema` (Task 6), `global.css` (Task 7)
+- Consumes: `site` (Task 1), `canonicalUrl` (Task 2), `personSchema` (Task 6), `global.css` (Task 7), `/favicon.svg` and `/og-default.png` (Task 8)
 - Produces:
   ```astro
   <!-- BaseLayout props -->
@@ -1571,7 +1669,7 @@ const { title, description, pathname, jsonLd, ogType } = Astro.props;
 
 - [ ] **Step 4: Add a temporary smoke page**
 
-Replace `src/pages/index.astro` with a minimal page so the verification script has something to check. Task 9 replaces this entirely:
+Replace `src/pages/index.astro` with a minimal page so the verification script has something to check. Task 10 replaces this entirely:
 
 ```astro
 ---
@@ -1680,15 +1778,15 @@ git commit -m "feat: add base layout, SEO head, header, footer and HTML verifica
 
 ---
 
-### Task 9: Homepage
+### Task 10: Homepage
 
 **Files:**
 - Create: `src/components/SkillGroup.astro`, `src/components/ExperienceItem.astro`, `src/components/ProjectCard.astro`
-- Modify: `src/pages/index.astro` (replaces the Task 8 smoke page)
+- Modify: `src/pages/index.astro` (replaces the Task 9 smoke page)
 - Modify: `scripts/verify-html.mjs`
 
 **Interfaces:**
-- Consumes: `BaseLayout` (Task 8), `skillGroups` (Task 4), collections `experience`/`projects` (Task 4), `personSchema` (Task 6), `formatDate` (Task 2)
+- Consumes: `BaseLayout` (Task 9), `skillGroups` (Task 4), collections `experience`/`projects` (Task 4), `personSchema` (Task 6), `formatDate` (Task 2)
 - Produces:
   ```astro
   SkillGroup      props: { name: string; items: readonly string[] }
@@ -1698,7 +1796,7 @@ git commit -m "feat: add base layout, SEO head, header, footer and HTML verifica
                            stack: readonly string[]; repoUrl?, liveUrl?: string }
   ```
 
-Per the spec, the homepage carries intro, skills, experience, featured projects, and a **brief** contact call to action. The full contact detail lives on `/contact` (Task 12) — the homepage section must stay short so the two are not near-duplicate pages.
+Per the spec, the homepage carries intro, skills, experience, featured projects, and a **brief** contact call to action. The full contact detail lives on `/contact` (Task 13) — the homepage section must stay short so the two are not near-duplicate pages.
 
 - [ ] **Step 1: Write the SkillGroup component**
 
@@ -1952,7 +2050,7 @@ Expected: build succeeds; verification passes with exactly one `<h1>`.
 - [ ] **Step 6: Check the page renders correctly in dev**
 
 Run: `npm run dev`, open `http://localhost:4321/`
-Expected: intro, skills, experience, one featured project card, and a short contact section. Confirm the draft post is **not** linked anywhere yet (the blog does not exist until Task 10).
+Expected: intro, skills, experience, one featured project card, and a short contact section. Confirm the draft post is **not** linked anywhere yet (the blog does not exist until Task 11).
 
 Stop the dev server before continuing.
 
@@ -1965,7 +2063,7 @@ git commit -m "feat: add homepage with intro, skills, experience and featured pr
 
 ---
 
-### Task 10: Blog index, post pages, and RSS feed
+### Task 11: Blog index, post pages, and RSS feed
 
 **Files:**
 - Create: `src/components/PostCard.astro`
@@ -1975,7 +2073,7 @@ git commit -m "feat: add homepage with intro, skills, experience and featured pr
 - Modify: `scripts/verify-html.mjs`
 
 **Interfaces:**
-- Consumes: `BaseLayout` (Task 8), `getPublishedPosts` (Task 5), `blogPostingSchema`/`breadcrumbSchema` (Task 6), `formatDate`/`toISODate` (Task 2)
+- Consumes: `BaseLayout` (Task 9), `getPublishedPosts` (Task 5), `blogPostingSchema`/`breadcrumbSchema` (Task 6), `formatDate`/`toISODate` (Task 2)
 - Produces: routes `/blog`, `/blog/<slug>`, `/rss.xml`. Post `<title>` is the frontmatter title verbatim, with no site-name suffix.
 
 - [ ] **Step 1: Write the PostCard component**
@@ -2244,7 +2342,7 @@ git commit -m "feat: add blog index, post pages and RSS feed"
 
 ---
 
-### Task 11: Projects index and detail pages
+### Task 12: Projects index and detail pages
 
 **Files:**
 - Create: `src/layouts/ProjectLayout.astro`
@@ -2252,7 +2350,7 @@ git commit -m "feat: add blog index, post pages and RSS feed"
 - Modify: `scripts/verify-html.mjs`
 
 **Interfaces:**
-- Consumes: `BaseLayout` (Task 8), `ProjectCard` (Task 9), `breadcrumbSchema` (Task 6)
+- Consumes: `BaseLayout` (Task 9), `ProjectCard` (Task 10), `breadcrumbSchema` (Task 6)
 - Produces: routes `/projects`, `/projects/<slug>`. Project `<title>` is the frontmatter title verbatim, with no site-name suffix.
 
 - [ ] **Step 1: Write the projects index**
@@ -2425,17 +2523,17 @@ git commit -m "feat: add projects index and detail pages"
 
 ---
 
-### Task 12: Contact and 404 pages
+### Task 13: Contact and 404 pages
 
 **Files:**
 - Create: `src/pages/contact.astro`, `src/pages/404.astro`
 - Modify: `scripts/verify-html.mjs`
 
 **Interfaces:**
-- Consumes: `BaseLayout` (Task 8), `site` (Task 1)
+- Consumes: `BaseLayout` (Task 9), `site` (Task 1)
 - Produces: routes `/contact` and `/404`. Cloudflare Pages serves `404.html` automatically for unmatched paths — no configuration needed.
 
-`/contact` holds the full detail; the homepage keeps only a short call to action (Task 9). This division is deliberate: two pages with the same contact content would be near-duplicate thin pages.
+`/contact` holds the full detail; the homepage keeps only a short call to action (Task 10). This division is deliberate: two pages with the same contact content would be near-duplicate thin pages.
 
 - [ ] **Step 1: Write the contact page**
 
@@ -2544,111 +2642,13 @@ git commit -m "feat: add contact and 404 pages"
 
 ---
 
-### Task 13: robots.txt, favicon, and default OG image
-
-**Files:**
-- Create: `public/robots.txt`, `public/favicon.svg`
-- Create: `scripts/make-og.mjs`, generating `public/og-default.png`
-- Modify: `.gitignore`
-
-**Interfaces:**
-- Consumes: `sharp` (already a transitive Astro dependency; installed explicitly here)
-- Produces: `/robots.txt`, `/favicon.svg`, `/og-default.png` — the last is referenced by `Seo.astro` from Task 8, so until this task the `og:image` URL 404s.
-
-- [ ] **Step 1: Write robots.txt**
-
-Create `public/robots.txt`, with the sitemap URL exactly as the spec specifies:
-
-```
-User-agent: *
-Allow: /
-
-Sitemap: https://arisfathur.my.id/sitemap-index.xml
-```
-
-- [ ] **Step 2: Write the favicon**
-
-Create `public/favicon.svg` — the owner's initials on the accent color, no external assets:
-
-```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AFR">
-  <rect width="64" height="64" rx="12" fill="#2563eb"/>
-  <text x="32" y="42" font-family="system-ui, sans-serif" font-size="26"
-        font-weight="650" fill="#ffffff" text-anchor="middle">AFR</text>
-</svg>
-```
-
-- [ ] **Step 3: Install sharp explicitly**
-
-```bash
-npm install -D sharp
-```
-
-- [ ] **Step 4: Write the OG image generator**
-
-Create `scripts/make-og.mjs`. It draws shapes only — no text — because SVG text rendering depends on the fonts available to the rasteriser, which varies by machine and would make the output non-reproducible:
-
-```js
-#!/usr/bin/env node
-import sharp from 'sharp';
-
-const WIDTH = 1200;
-const HEIGHT = 630;
-
-const svg = `
-<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="#fcfcfc"/>
-  <rect x="0" y="0" width="${WIDTH}" height="14" fill="#2563eb"/>
-  <rect x="96" y="240" width="420" height="26" rx="13" fill="#18181b"/>
-  <rect x="96" y="300" width="620" height="16" rx="8" fill="#52525b"/>
-  <rect x="96" y="336" width="500" height="16" rx="8" fill="#e4e4e7"/>
-  <circle cx="1010" cy="300" r="120" fill="none" stroke="#2563eb" stroke-width="14"/>
-</svg>`;
-
-await sharp(Buffer.from(svg)).png().toFile('public/og-default.png');
-console.log(`make-og: wrote public/og-default.png (${WIDTH}x${HEIGHT})`);
-```
-
-- [ ] **Step 5: Generate the image and verify its dimensions**
-
-```bash
-npm run og
-node -e "import('sharp').then(async ({default:s})=>{const m=await s('public/og-default.png').metadata();console.log(m.width+'x'+m.height)})"
-```
-
-Expected: `make-og: wrote public/og-default.png (1200x630)` then `1200x630`. Facebook, LinkedIn, and Slack all expect 1200×630.
-
-- [ ] **Step 6: Commit the generated image**
-
-The image is committed rather than generated at build time so Cloudflare Pages does not need `sharp` available for a non-essential step. Confirm `.gitignore` does not exclude it:
-
-```bash
-git check-ignore public/og-default.png && echo "PROBLEM: ignored" || echo "OK: tracked"
-```
-
-Expected: `OK: tracked`
-
-- [ ] **Step 7: Build and verify the OG image is served**
-
-Run: `npm run build && ls dist/og-default.png dist/robots.txt dist/favicon.svg`
-Expected: all three exist in `dist/`.
-
-- [ ] **Step 8: Commit**
-
-```bash
-git add public/robots.txt public/favicon.svg public/og-default.png scripts/make-og.mjs package.json package-lock.json
-git commit -m "feat: add robots.txt, favicon and default OG image"
-```
-
----
-
 ### Task 14: CI pipeline with Lighthouse budgets and link checking
 
 **Files:**
 - Create: `lighthouserc.json`, `.github/workflows/ci.yml`
 
 **Interfaces:**
-- Consumes: npm scripts from Task 1, `scripts/verify-html.mjs` from Tasks 8–12
+- Consumes: npm scripts from Task 1, `scripts/verify-html.mjs` from Tasks 9–13
 - Produces: a CI pipeline that fails on type errors, failing tests, build errors, missing head tags, shipped JavaScript, broken internal links, or a Lighthouse score below budget.
 
 - [ ] **Step 1: Write the Lighthouse configuration**
@@ -2899,34 +2899,34 @@ git commit -m "docs: add README with deployment prerequisites and authoring guid
 | §3 Decisions | Global Constraints; enforced across all tasks |
 | §4 Architecture | Tasks 1, 4 (build-time only, no runtime) |
 | §5 Repo structure | File Structure table; Tasks 1–15 |
-| §6 Content model, drafts, tags | Tasks 3, 4, 5, 10 |
+| §6 Content model, drafts, tags | Tasks 3, 4, 5, 11 |
 | §7 Routes, trailing slash, robots | Tasks 8–13 |
-| §8 SEO layer, JSON-LD, titles | Tasks 6, 8, 10, 11 |
-| §9 Error handling | Task 3 (schemas), 4 Step 8 (proven), 8 (verify-html), 14 (link check) |
+| §8 SEO layer, JSON-LD, titles | Tasks 6, 9, 11, 12 |
+| §9 Error handling | Task 3 (schemas), 4 Step 8 (proven), 9 (verify-html), 14 (link check) |
 | §10 Testing | Tasks 1, 2, 3, 5, 6 (unit); 14 (static, Lighthouse, links) |
 | §11 Deployment and CI | Tasks 14, 15 |
 | §12 Owner prerequisites | Task 15 |
 | §13 Out of scope | Documented in Task 15; nothing implemented |
 | §14 Design tokens | Task 7 (verbatim) |
-| §15 Visual design | Tasks 7, 8, 9, 10, 11 |
+| §15 Visual design | Tasks 7, 9, 10, 11, 12 |
 
 **Gaps found and closed during review:**
 
-1. `og:image` referenced by `Seo.astro` in Task 8 would 404 until Task 13 generated it. Now stated explicitly in Task 13's Interfaces block so the implementer is not surprised by a broken preview between tasks.
+1. `og:image` and `/favicon.svg` were referenced by the layout several tasks before the assets were created, so every intermediate build pointed at missing files. The asset task was promoted to run before the layout, which removes the forward reference entirely.
 2. The spec's §5 named `src/lib/schema.ts` for JSON-LD while §6 described content schemas — two things named "schema". Resolved by splitting into `content-schemas.ts` and `jsonld.ts`, documented at the top of this plan.
-3. `sharp` was assumed present as an Astro transitive dependency; Task 13 now installs it explicitly rather than relying on hoisting.
+3. `sharp` was assumed present as an Astro transitive dependency; Task 8 now installs it explicitly rather than relying on hoisting.
 4. Task 4 originally only built successfully. Added Step 8, which deliberately breaks a description to prove the schema rejects it — an untested guard is not a guard.
-5. Task 8 similarly gained Step 7, proving the zero-JS check fails on an injected `<script>`.
+5. Task 9 similarly gained Step 7, proving the zero-JS check fails on an injected `<script>`.
 
 **Placeholder scan:** no `TBD`, `TODO` (in plan prose), "implement later", "add appropriate error handling", or "similar to Task N" instances. Every code step contains complete code. The `TODO(owner)` markers inside generated content files are intentional deliverables — content the owner must supply — not plan gaps.
 
 **Type consistency verified across tasks:**
 
-- `canonicalUrl(pathname: string): string` — defined Task 2, used Tasks 6, 8
-- `formatDate` / `toISODate` — defined Task 2, used Tasks 6, 9, 10
-- `getPublishedPosts(entries, { includeDrafts })` — defined Task 5, used Tasks 10 (index, route, RSS)
-- `personSchema()` / `blogPostingSchema()` / `breadcrumbSchema()` — defined Task 6, used Tasks 8, 9, 10, 11
-- `BaseLayout` props `{ title, description, pathname, jsonLd?, ogType? }` — defined Task 8, used identically in Tasks 9, 10, 11, 12
+- `canonicalUrl(pathname: string): string` — defined Task 2, used Tasks 6, 9
+- `formatDate` / `toISODate` — defined Task 2, used Tasks 6, 10, 11
+- `getPublishedPosts(entries, { includeDrafts })` — defined Task 5, used Task 11 (index, route, RSS)
+- `personSchema()` / `blogPostingSchema()` / `breadcrumbSchema()` — defined Task 6, used Tasks 9, 10, 11, 12
+- `BaseLayout` props `{ title, description, pathname, jsonLd?, ogType? }` — defined Task 9, used identically in Tasks 10, 11, 12, 13
 - `blogSchema(image)` / `projectSchema()` / `experienceSchema()` — defined Task 3, consumed Task 4
-- Entry `id` (not `slug`) used consistently for URL segments in Tasks 9, 10, 11 — matching Astro 5's content-layer property name
-- Font path `/fonts/inter-latin-wght-normal.woff2` identical in Task 7 (`@font-face`) and Task 8 (preload)
+- Entry `id` (not `slug`) used consistently for URL segments in Tasks 10, 11, 12 — matching Astro 5's content-layer property name
+- Font path `/fonts/inter-latin-wght-normal.woff2` identical in Task 7 (`@font-face`) and Task 9 (preload)
